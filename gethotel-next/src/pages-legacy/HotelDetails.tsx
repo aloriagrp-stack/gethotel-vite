@@ -114,6 +114,23 @@ export default function HotelDetailPage({ hotelId, initialHotel }: HotelDetailPa
         fetchHotel();
     }, [id, initialHotel, cleanSlug]);
 
+    // Canonicalize numeric /hotel/122 or mismatched slug URLs to the single SEO slug URL
+    useEffect(() => {
+        if (typeof window === 'undefined' || !hotel?.name) return;
+        const pathname = window.location.pathname;
+        if (pathname.includes('/hotels-directory/')) return;
+
+        const langMatch = pathname.match(/^\/(en|hi|de|ja|fr|es|zh|ar|ru|pt)(\/hotel\/.*)$/i);
+        const isHotelRoute = pathname.startsWith('/hotel/') || Boolean(langMatch);
+        if (!isHotelRoute) return;
+
+        const canonicalPath = getHotelUrl(hotel.id, hotel.name);
+        const targetPath = langMatch ? `/${langMatch[1]}${canonicalPath}` : canonicalPath;
+        if (pathname !== targetPath) {
+            window.history.replaceState(null, '', `${targetPath}${window.location.search}${window.location.hash}`);
+        }
+    }, [hotel?.id, hotel?.name]);
+
     if (loading) {
         return <Loader variant="fullscreen" text="Loading hotel details..." />;
     }
