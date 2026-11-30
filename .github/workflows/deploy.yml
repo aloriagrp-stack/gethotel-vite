@@ -35,6 +35,13 @@ jobs:
           npm install --legacy-peer-deps
           npm run build
 
+      - name: Generate Prisma Client for Backend
+        run: |
+          cd "GetHotel backend"
+          npm install --production
+          npx prisma generate
+          echo "Prisma client generated successfully."
+
       - name: Deploy Backend Zip to cPanel
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -44,7 +51,7 @@ jobs:
           echo "Zipping backend directory..."
           rm -f backend.zip
           cd "GetHotel backend"
-          zip -r ../backend.zip server.js package.json routes controllers config middleware prisma utils services data -x "*.log" -x "node_modules/*" -x "uploads/*" -x "scratch/*" -x "tmp/*"
+          zip -r ../backend.zip server.js package.json routes controllers config middleware prisma utils services data node_modules/.prisma node_modules/@prisma -x "*.log" -x "uploads/*" -x "scratch/*" -x "tmp/*"
           cd ..
           ls -la backend.zip
           echo "Uploading backend.zip to public_html..."
