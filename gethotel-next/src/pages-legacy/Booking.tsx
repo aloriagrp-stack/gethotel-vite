@@ -1025,7 +1025,7 @@ function BookingContent() {
                                         <div>
                                             <div className="flex items-center gap-2 relative">
                                                 <span className="text-sm font-black text-slate-900 uppercase tracking-tight">
-                                                    Pay 12% Deposit Online
+                                                    {paymentMode === "pay_at_hotel" ? "Pay at Hotel" : "Pay 12% Deposit Online"}
                                                 </span>
 
                                                 {/* Minimal (i) button with compact popover */}
@@ -1070,20 +1070,74 @@ function BookingContent() {
                                                 </div>
                                             </div>
                                             <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
-                                                Pay ₹{priceDetails.platformFee.toLocaleString()} online now. Pay remaining balance ₹{priceDetails.payAtHotel.toLocaleString()} at hotel during check-in.
+                                                {paymentMode === "pay_at_hotel"
+                                                    ? `No online payment now. Pay the full ₹${priceDetails.total.toLocaleString()} directly at the hotel during check-in.`
+                                                    : `Pay ₹${priceDetails.platformFee.toLocaleString()} online now. Pay remaining balance ₹${priceDetails.payAtHotel.toLocaleString()} at hotel during check-in.`}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
                                             <span className="text-xs font-black text-brand-700 bg-white border border-brand-200 shadow-xs px-3.5 py-2 rounded-xl uppercase tracking-wider">
-                                                Deposit ₹{priceDetails.platformFee.toLocaleString()}
+                                                {paymentMode === "pay_at_hotel"
+                                                    ? `Pay ₹${priceDetails.total.toLocaleString()} at Hotel`
+                                                    : `Deposit ₹${priceDetails.platformFee.toLocaleString()}`}
                                             </span>
                                         </div>
                                     </div>
                                 )}
                     </div>
 
-                    {/* 3. Submit Button - Logo Dot Brand Blue Color */}
-                    <div className="space-y-3">
+                            {/* 2. Payment Mode Selection */}
+                            {!isPackage && (
+                                <div className="space-y-3 pb-2">
+                                    <div>
+                                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">Payment Mode</h3>
+                                        <p className="text-[11px] text-slate-500 font-medium mt-0.5">Choose how you want to pay for this stay.</p>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Payment mode">
+                                        <button
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={paymentMode === "pay_deposit"}
+                                            onClick={() => setPaymentMode("pay_deposit")}
+                                            className={`text-left rounded-xl border-2 p-3 transition-all cursor-pointer ${
+                                                paymentMode === "pay_deposit"
+                                                    ? "border-brand-600 bg-brand-50/70 shadow-xs"
+                                                    : "border-slate-200 bg-white hover:border-brand-300"
+                                            }`}
+                                        >
+                                            <span className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Pay 12% Now</span>
+                                                {paymentMode === "pay_deposit" && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
+                                            </span>
+                                            <span className="block text-[10px] text-slate-600 font-medium mt-1 leading-relaxed">
+                                                Pay ₹{priceDetails.platformFee.toLocaleString()} online now, and ₹{priceDetails.payAtHotel.toLocaleString()} at the hotel.
+                                            </span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={paymentMode === "pay_at_hotel"}
+                                            onClick={() => setPaymentMode("pay_at_hotel")}
+                                            className={`text-left rounded-xl border-2 p-3 transition-all cursor-pointer ${
+                                                paymentMode === "pay_at_hotel"
+                                                    ? "border-brand-600 bg-brand-50/70 shadow-xs"
+                                                    : "border-slate-200 bg-white hover:border-brand-300"
+                                            }`}
+                                        >
+                                            <span className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Pay at Hotel</span>
+                                                {paymentMode === "pay_at_hotel" && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
+                                            </span>
+                                            <span className="block text-[10px] text-slate-600 font-medium mt-1 leading-relaxed">
+                                                Pay the full ₹{priceDetails.total.toLocaleString()} at check-in by cash, card, or UPI (subject to hotel acceptance).
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* 3. Submit Button - Logo Dot Brand Blue Color */}
+                            <div className="space-y-3">
                         <button
                             type="submit"
                             disabled={isSubmitting}
@@ -1098,7 +1152,9 @@ function BookingContent() {
                                 <span>
                                     {isPackage
                                         ? `Complete Booking • Pay ₹${priceDetails.total.toLocaleString()} Online`
-                                        : `Complete Booking • Pay ₹${priceDetails.platformFee.toLocaleString()} Deposit`}
+                                        : paymentMode === "pay_at_hotel"
+                                            ? `Confirm Booking • Pay ₹${priceDetails.total.toLocaleString()} at Hotel`
+                                            : `Complete Booking • Pay ₹${priceDetails.platformFee.toLocaleString()} Deposit`}
                                 </span>
                             )}
                         </button>
@@ -1106,7 +1162,11 @@ function BookingContent() {
                         {!isPackage && (
                             <div data-nosnippet="true" className="flex items-center justify-center gap-2 text-[11px] text-slate-500 font-medium text-center px-2">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                                <span>On-demand concierge coordination • 100% deposit refund to UPI/Bank or free relocation if room is unavailable.</span>
+                                <span>
+                                    {paymentMode === "pay_at_hotel"
+                                        ? "No online payment required • Pay the full amount directly at the hotel during check-in."
+                                        : "On-demand concierge coordination • 100% deposit refund to UPI/Bank or free relocation if room is unavailable."}
+                                </span>
                             </div>
                         )}
                     </div>
