@@ -198,27 +198,36 @@ function LoginContent() {
     }
 
     return (
-        <div className="h-[calc(100dvh-64px)] max-h-[calc(100dvh-64px)] w-full bg-white flex flex-col md:flex-row overflow-hidden relative">
+        <div className="min-h-[calc(100dvh-64px)] w-full relative flex items-center justify-center p-4 sm:p-6 md:p-8 overflow-y-auto bg-slate-950">
             <SEOHead title="Login or Sign Up | GetHotelStays" description="Sign in to GetHotelStays to manage bookings, save favorites & get exclusive deals on hotels across India." noIndex />
 
-
-            {/* Left Panel: Full Screen Image with Focal Point */}
-            <div className="hidden md:block w-1/2 h-full relative bg-slate-50 overflow-hidden shrink-0">
-                <Image 
-                    src="/login-page-desktop.png"
-                    alt="Travel Illustration"
+            {/* Full-Screen Responsive Background Photos */}
+            <div className="hidden md:block absolute inset-0 z-0 overflow-hidden">
+                <Image
+                    src="/login-bg-desktop.jpg"
+                    alt="GetHotelStays Background"
                     fill
                     className="object-cover object-center"
                     priority
                 />
             </div>
+            <div className="block md:hidden absolute inset-0 z-0 overflow-hidden">
+                <Image
+                    src="/login-bg-mobile.jpg"
+                    alt="GetHotelStays Background"
+                    fill
+                    className="object-cover object-center"
+                    priority
+                />
+            </div>
+            <div className="absolute inset-0 z-0 bg-slate-950/25" />
 
-            {/* Right Panel: Form Area */}
-            <div className="flex-1 h-full flex items-center justify-center p-6 md:p-8 bg-white overflow-hidden">
-                <motion.div 
+            {/* Centered Form Card Over Background */}
+            <div className="relative z-10 w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/70 p-6 sm:p-7">
+                <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="max-w-xs w-full"
+                    className="w-full"
                 >
                     <div className="mb-4 text-center">
                         <AnimatePresence mode="wait">

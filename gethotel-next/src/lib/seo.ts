@@ -464,7 +464,7 @@ export const GLOBAL_KEYWORDS = [
 /** Per-page SEO metadata */
 export const PAGE_SEO = {
     home: {
-        title: "GetHotelStays.com | Official Site | Book Best Hotel Stays & Deals",
+        title: "GetHotelStays | Official Site | Book Best Hotel Stays & Deals",
         description:
             "Book 10,000+ verified hotels in Delhi & across India at unbeatable prices. Luxury, budget & hourly stays. Pay only 12% online, rest at hotel. Trusted by NRIs from USA, UK, UAE. Instant confirmation & free cancellation!",
         keywords: [

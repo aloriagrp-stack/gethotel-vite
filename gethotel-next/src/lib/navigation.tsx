@@ -17,7 +17,44 @@ export interface LinkProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEle
     title?: string;
 }
 
+const SUPPORTED_LANGS = new Set([
+    'en', 'hi', 'es', 'fr', 'de', 'zh', 'ja', 'ar', 'ru', 'pt',
+    'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'ur'
+]);
+
+const SKIP_LANG_PREFIXES = ['/controlhub', '/admin', '/superadmin', '/partner-dashboard', '/api', '/_next'];
+
+function getActiveLang(currentPathname?: string): string {
+    const path = currentPathname || (typeof window !== 'undefined' ? window.location.pathname : '');
+    const firstSeg = path.split('/').filter(Boolean)[0]?.toLowerCase();
+    if (firstSeg && SUPPORTED_LANGS.has(firstSeg)) {
+        return firstSeg;
+    }
+    if (typeof window !== 'undefined') {
+        try {
+            const saved = localStorage.getItem('user-language')?.toLowerCase();
+            if (saved && SUPPORTED_LANGS.has(saved)) return saved;
+        } catch { }
+    }
+    return 'en';
+}
+
+function withLangPrefix(url: string, currentPathname?: string): string {
+    if (!url || typeof url !== 'string') return url;
+    if (/^(https?:|mailto:|tel:|#)/i.test(url)) return url;
+    const normalized = url.startsWith('/') ? url : `/${url}`;
+    const firstSeg = normalized.split('/').filter(Boolean)[0]?.toLowerCase();
+    if (firstSeg && SUPPORTED_LANGS.has(firstSeg)) return normalized;
+    if (SKIP_LANG_PREFIXES.some(p => normalized === p || normalized.startsWith(`${p}/`))) return normalized;
+    const lang = getActiveLang(currentPathname);
+    return normalized === '/' ? `/${lang}/` : `/${lang}${normalized}`;
+}
+
 export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(({ to, href, children, ...props }, ref) => {
+    let currentPath = '';
+    try {
+        currentPath = usePathname() || '';
+    } catch { }
     let finalHref = href || '/';
     if (to) {
         if (typeof to === 'string') {
@@ -26,6 +63,7 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(({ to, href, 
             finalHref = `${to.pathname || ''}${to.search || ''}${to.hash || ''}` || '/';
         }
     }
+    finalHref = withLangPrefix(finalHref, currentPath);
     return (
         <NextLink ref={ref} href={finalHref} {...props}>
             {children}
@@ -37,6 +75,10 @@ Link.displayName = 'Link';
 
 export function useNavigate() {
     const router = useNextRouter();
+    let currentPath = '';
+    try {
+        currentPath = usePathname() || '';
+    } catch { }
     return useCallback((to: string | number, options?: { replace?: boolean }) => {
         if (typeof to === 'number') {
             if (to === -1 && typeof window !== 'undefined') {
@@ -46,12 +88,13 @@ export function useNavigate() {
             }
             return;
         }
+        const target = withLangPrefix(to, currentPath);
         if (options?.replace) {
-            router.replace(to);
+            router.replace(target);
         } else {
-            router.push(to);
+            router.push(target);
         }
-    }, [router]);
+    }, [router, currentPath]);
 }
 
 export function useLocation() {
@@ -128,10 +171,11 @@ export function useSearchParams(): [URLSearchParams, (params: URLSearchParams | 
 export const Navigate: React.FC<{ to: string; replace?: boolean }> = ({ to, replace }) => {
     const router = useNextRouter();
     useEffect(() => {
+        const target = withLangPrefix(to);
         if (replace) {
-            router.replace(to);
+            router.replace(target);
         } else {
-            router.push(to);
+            router.push(target);
         }
     }, [to, replace, router]);
     return null;

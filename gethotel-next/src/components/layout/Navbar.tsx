@@ -527,36 +527,29 @@ export default function Navbar() {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 bg-slate-950/40 backdrop-blur-xl z-[200]"
+                            className="fixed inset-0 bg-slate-950/30 backdrop-blur-sm z-[200]"
                             onClick={() => setShowLoginToast(false)}
                         />
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.8, y: 20 }}
-                            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[210] w-[90%] max-w-sm"
+                            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[210] w-[90%] max-w-xs"
                             onClick={() => setShowLoginToast(false)}
                         >
-                            <div className="bg-white rounded-[48px] p-10 text-center shadow-2xl shadow-brand-500/10 border border-brand-50">
-                                <div className="w-24 h-24 bg-brand-50 rounded-full flex items-center justify-center mx-auto mb-8 relative">
-                                    <CheckCircle2 className="w-12 h-12 text-brand-600" />
-                                    <motion.div
-                                        animate={{ scale: [1, 1.4, 1], opacity: [0.3, 0, 0.3] }}
-                                        transition={{ duration: 2, repeat: Infinity }}
-                                        className="absolute inset-0 bg-brand-400 rounded-full"
-                                    />
+                            <div className="bg-white rounded-2xl p-6 sm:p-7 text-center shadow-xl border border-slate-200/80">
+                                <div className="w-12 h-12 bg-brand-50 rounded-xl flex items-center justify-center mx-auto mb-4">
+                                    <CheckCircle2 className="w-6 h-6 text-brand-600" />
                                 </div>
-                                <h3 className="text-3xl font-black text-slate-950 mb-3 tracking-tight">
-                                    Login <span className="text-brand-600 italic">Successful!</span>
+                                <h3 className="text-xl font-bold text-slate-900 tracking-tight">
+                                    Login <span className="text-brand-600">Successful</span>
                                 </h3>
-                                <p className="text-slate-500 font-bold leading-relaxed">
+                                <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
                                     Welcome back! You have successfully logged into your account.
                                 </p>
-                                <div className="mt-8 flex justify-center">
-                                    <div className="px-6 py-2 bg-slate-50 rounded-full text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                        Click anywhere to dismiss
-                                    </div>
-                                </div>
+                                <p className="mt-5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                                    Click anywhere to dismiss
+                                </p>
                             </div>
                         </motion.div>
                     </>

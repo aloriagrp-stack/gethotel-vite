@@ -337,7 +337,7 @@ function BookingContent() {
 
                     const d1 = new Date(checkIn);
                     const d2 = new Date(checkOut);
-                    const stayNights = isNaN(d1.getTime()) || isNaN(d2.getTime()) ? 1 : Math.max(1, Math.floor((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)));
+                    const stayNights = isNaN(d1.getTime()) || isNaN(d2.getTime()) ? 1 : Math.max(1, Math.ceil((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)));
 
                     const resolvedRoom = loadedRoomsData[0]?.room || hotelData?.room?.[0] || hotelData?.rooms?.[0];
                     const roomBase = loadedRoomsData[0]?.pricePerNight || (resolvedRoom?.pricePerNight ?? hotelData?.pricePerNight ?? 0);
@@ -374,7 +374,7 @@ function BookingContent() {
             const d2 = new Date(checkOut);
             if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return 1;
             const diff = (d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24);
-            return Math.max(1, Math.floor(diff));
+            return Math.max(1, Math.ceil(diff));
         } catch (e) { return 1; }
     })());
 
@@ -461,7 +461,7 @@ function BookingContent() {
 
         const taxes = Math.round(discountedSubtotal * gstRate);
         const total = discountedSubtotal + taxes;
-        const platformFee = Math.round(total * 0.12); // 12% Deposit Online
+        const platformFee = total > 0 ? Math.max(1, Math.round(total * 0.12)) : 0; // 12% Deposit Online (min ₹1 if total > 0)
         const payAtHotel = total - platformFee; // 88% Balance at Hotel
 
         return {
@@ -837,7 +837,8 @@ function BookingContent() {
                                     <Image
                                         src={propertyImageUrl}
                                         alt={isPackage ? packageTitle : (hotel?.name || "Hotel")}
-                                        className="w-full h-full object-cover"
+                                        fill
+                                        className="object-cover"
                                     />
                                     <div className="absolute bottom-1 left-1 flex items-center gap-0.5 px-1.5 py-0.5 bg-slate-900/80 backdrop-blur-md text-white rounded-md text-[9px] font-black">
                                         <Star className="w-2.5 h-2.5 text-amber-400 fill-amber-400" />
@@ -1020,159 +1021,147 @@ function BookingContent() {
                                         </p>
                                     </div>
                                 ) : (
-                                    /* SINGLE MINIMAL PAYMENT OPTION: PAY 12% DEPOSIT */
-                                    <div className="p-4 sm:p-5 rounded-2xl border-2 border-brand-600 bg-brand-50/50 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                        <div>
-                                            <div className="flex items-center gap-2 relative">
-                                                <span className="text-sm font-black text-slate-900 uppercase tracking-tight">
-                                                    {paymentMode === "pay_at_hotel" ? "Pay at Hotel" : "Pay 12% Deposit Online"}
-                                                </span>
-
-                                                {/* Minimal (i) button with compact popover */}
-                                                <div className="relative inline-block">
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            setShowDepositInfoModal(!showDepositInfoModal);
-                                                        }}
-                                                        className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-100 hover:bg-brand-200 text-brand-700 transition-colors cursor-pointer"
-                                                        title="About 12% deposit"
-                                                    >
-                                                        <Info className="w-3.5 h-3.5" />
-                                                    </button>
-
-                                                    {/* Small minimal comment box */}
-                                                    {showDepositInfoModal && (
-                                                        <div
-                                                            data-nosnippet="true"
-                                                            className="absolute left-0 sm:left-auto sm:right-0 top-7 z-30 w-80 p-4 bg-slate-900 text-white rounded-2xl shadow-xl text-left border border-slate-800 animate-in fade-in zoom-in-95 duration-150"
-                                                            onClick={(e) => e.stopPropagation()}
-                                                        >
-                                                            <div className="flex items-center justify-between pb-1.5 border-b border-slate-800 mb-2">
-                                                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-300">12% Deposit & Concierge Policy</span>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setShowDepositInfoModal(false)}
-                                                                    className="text-slate-400 hover:text-white text-xs cursor-pointer px-1"
-                                                                >
-                                                                    ✕
-                                                                </button>
-                                                            </div>
-                                                            <ul className="space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
-                                                                <li>• <strong>12% Deposit:</strong> Pay 12% online now to request & secure your stay reservation.</li>
-                                                                <li>• <strong>88% at Hotel:</strong> Pay the remaining balance directly at the hotel front desk upon arrival.</li>
-                                                                <li>• <strong>Concierge Allocation:</strong> Rooms are coordinated on-demand with properties as our verified catalog rapidly expands.</li>
-                                                                <li>• <strong>100% Refund Assurance:</strong> In the rare event of on-ground unavailability, our team will relocate you to an equivalent stay nearby, or issue a prompt 100% refund of your deposit directly to your UPI/bank.</li>
-                                                            </ul>
-                                                        </div>
-                                                    )}
+                                    <div className="space-y-3" role="radiogroup" aria-label="Payment option">
+                                        {/* 1. Pay at Hotel */}
+                                        <div
+                                            role="radio"
+                                            tabIndex={0}
+                                            aria-checked={paymentMode === "pay_at_hotel"}
+                                            onClick={() => setPaymentMode("pay_at_hotel")}
+                                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPaymentMode("pay_at_hotel"); } }}
+                                            className={`p-4 sm:p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${paymentMode === "pay_at_hotel"
+                                                    ? "border-brand-600 bg-brand-50/50 shadow-xs"
+                                                    : "border-slate-200 bg-white hover:border-brand-300"
+                                                }`}
+                                        >
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-sm font-black text-slate-900 uppercase tracking-tight">
+                                                        Pay at Hotel
+                                                    </span>
+                                                    {paymentMode === "pay_at_hotel" && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
                                                 </div>
+                                                <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
+                                                    Pay the full ₹{priceDetails.total.toLocaleString()} at check-in by cash, card, or UPI (subject to hotel acceptance).
+                                                </p>
                                             </div>
-                                            <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
-                                                {paymentMode === "pay_at_hotel"
-                                                    ? `No online payment now. Pay the full ₹${priceDetails.total.toLocaleString()} directly at the hotel during check-in.`
-                                                    : `Pay ₹${priceDetails.platformFee.toLocaleString()} online now. Pay remaining balance ₹${priceDetails.payAtHotel.toLocaleString()} at hotel during check-in.`}
-                                            </p>
+                                            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                                                <span className="text-xs font-black text-brand-700 bg-white border border-brand-200 shadow-xs px-3.5 py-2 rounded-xl uppercase tracking-wider">
+                                                    Pay ₹{priceDetails.total.toLocaleString()} at Hotel
+                                                </span>
+                                            </div>
                                         </div>
-                                        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-                                            <span className="text-xs font-black text-brand-700 bg-white border border-brand-200 shadow-xs px-3.5 py-2 rounded-xl uppercase tracking-wider">
-                                                {paymentMode === "pay_at_hotel"
-                                                    ? `Pay ₹${priceDetails.total.toLocaleString()} at Hotel`
-                                                    : `Deposit ₹${priceDetails.platformFee.toLocaleString()}`}
-                                            </span>
+
+                                        {/* 2. Pay 12% Deposit Now */}
+                                        <div
+                                            role="radio"
+                                            tabIndex={0}
+                                            aria-checked={paymentMode === "pay_deposit"}
+                                            onClick={() => setPaymentMode("pay_deposit")}
+                                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPaymentMode("pay_deposit"); } }}
+                                            className={`p-4 sm:p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${paymentMode === "pay_deposit"
+                                                    ? "border-brand-600 bg-brand-50/50 shadow-xs"
+                                                    : "border-slate-200 bg-white hover:border-brand-300"
+                                                }`}
+                                        >
+                                            <div>
+                                                <div className="flex items-center gap-2 relative">
+                                                    <span className="text-sm font-black text-slate-900 uppercase tracking-tight">
+                                                        Pay 12% Deposit Now
+                                                    </span>
+                                                    {paymentMode === "pay_deposit" && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
+
+                                                    {/* Minimal (i) button with compact popover */}
+                                                    <div className="relative inline-block">
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setShowDepositInfoModal(!showDepositInfoModal);
+                                                            }}
+                                                            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-100 hover:bg-brand-200 text-brand-700 transition-colors cursor-pointer"
+                                                            title="About 12% deposit"
+                                                        >
+                                                            <Info className="w-3.5 h-3.5" />
+                                                        </button>
+
+                                                        {showDepositInfoModal && (
+                                                            <div
+                                                                data-nosnippet="true"
+                                                                className="absolute left-0 sm:left-auto sm:right-0 top-7 z-30 w-80 p-4 bg-slate-900 text-white rounded-2xl shadow-xl text-left border border-slate-800 animate-in fade-in zoom-in-95 duration-150"
+                                                                onClick={(e) => e.stopPropagation()}
+                                                            >
+                                                                <div className="flex items-center justify-between pb-1.5 border-b border-slate-800 mb-2">
+                                                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-300">12% Deposit & Concierge Policy</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setShowDepositInfoModal(false)}
+                                                                        className="text-slate-400 hover:text-white text-xs cursor-pointer px-1"
+                                                                    >
+                                                                        ✕
+                                                                    </button>
+                                                                </div>
+                                                                <ul className="space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
+                                                                    <li>• <strong>12% Deposit:</strong> Pay 12% online now to request & secure your stay reservation.</li>
+                                                                    <li>• <strong>88% at Hotel:</strong> Pay the remaining balance directly at the hotel front desk upon arrival.</li>
+                                                                    <li>• <strong>Concierge Allocation:</strong> Rooms are coordinated on-demand with properties as our verified catalog rapidly expands.</li>
+                                                                    <li>• <strong>100% Refund Assurance:</strong> In the rare event of on-ground unavailability, our team will relocate you to an equivalent stay nearby, or issue a prompt 100% refund of your deposit directly to your UPI/bank.</li>
+                                                                </ul>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
+                                                    Pay ₹{priceDetails.platformFee.toLocaleString()} online now. Pay remaining balance ₹{priceDetails.payAtHotel.toLocaleString()} at hotel during check-in.
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                                                <span className="text-xs font-black text-brand-700 bg-white border border-brand-200 shadow-xs px-3.5 py-2 rounded-xl uppercase tracking-wider">
+                                                    Deposit ₹{priceDetails.platformFee.toLocaleString()}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
                                 )}
-                    </div>
-
-                            {/* 2. Payment Mode Selection */}
-                            {!isPackage && (
-                                <div className="space-y-3 pb-2">
-                                    <div>
-                                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">Payment Mode</h3>
-                                        <p className="text-[11px] text-slate-500 font-medium mt-0.5">Choose how you want to pay for this stay.</p>
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Payment mode">
-                                        <button
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={paymentMode === "pay_deposit"}
-                                            onClick={() => setPaymentMode("pay_deposit")}
-                                            className={`text-left rounded-xl border-2 p-3 transition-all cursor-pointer ${
-                                                paymentMode === "pay_deposit"
-                                                    ? "border-brand-600 bg-brand-50/70 shadow-xs"
-                                                    : "border-slate-200 bg-white hover:border-brand-300"
-                                            }`}
-                                        >
-                                            <span className="flex items-center justify-between gap-2">
-                                                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Pay 12% Now</span>
-                                                {paymentMode === "pay_deposit" && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
-                                            </span>
-                                            <span className="block text-[10px] text-slate-600 font-medium mt-1 leading-relaxed">
-                                                Pay ₹{priceDetails.platformFee.toLocaleString()} online now, and ₹{priceDetails.payAtHotel.toLocaleString()} at the hotel.
-                                            </span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={paymentMode === "pay_at_hotel"}
-                                            onClick={() => setPaymentMode("pay_at_hotel")}
-                                            className={`text-left rounded-xl border-2 p-3 transition-all cursor-pointer ${
-                                                paymentMode === "pay_at_hotel"
-                                                    ? "border-brand-600 bg-brand-50/70 shadow-xs"
-                                                    : "border-slate-200 bg-white hover:border-brand-300"
-                                            }`}
-                                        >
-                                            <span className="flex items-center justify-between gap-2">
-                                                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Pay at Hotel</span>
-                                                {paymentMode === "pay_at_hotel" && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
-                                            </span>
-                                            <span className="block text-[10px] text-slate-600 font-medium mt-1 leading-relaxed">
-                                                Pay the full ₹{priceDetails.total.toLocaleString()} at check-in by cash, card, or UPI (subject to hotel acceptance).
-                                            </span>
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
+                            </div>
 
                             {/* 3. Submit Button - Logo Dot Brand Blue Color */}
                             <div className="space-y-3">
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className="w-full py-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-black text-sm uppercase tracking-wider rounded-xl shadow-md shadow-brand-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
-                        >
-                            {isSubmitting ? (
-                                <>
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                    <span>Processing Booking...</span>
-                                </>
-                            ) : (
-                                <span>
-                                    {isPackage
-                                        ? `Complete Booking • Pay ₹${priceDetails.total.toLocaleString()} Online`
-                                        : paymentMode === "pay_at_hotel"
-                                            ? `Confirm Booking • Pay ₹${priceDetails.total.toLocaleString()} at Hotel`
-                                            : `Complete Booking • Pay ₹${priceDetails.platformFee.toLocaleString()} Deposit`}
-                                </span>
-                            )}
-                        </button>
+                                <button
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    className="w-full py-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-black text-sm uppercase tracking-wider rounded-xl shadow-md shadow-brand-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                                >
+                                    {isSubmitting ? (
+                                        <>
+                                            <Loader2 className="w-5 h-5 animate-spin" />
+                                            <span>Processing Booking...</span>
+                                        </>
+                                    ) : (
+                                        <span>
+                                            {isPackage
+                                                ? `Complete Booking • Pay ₹${priceDetails.total.toLocaleString()} Online`
+                                                : paymentMode === "pay_at_hotel"
+                                                    ? `Confirm Booking • Pay ₹${priceDetails.total.toLocaleString()} at Hotel`
+                                                    : `Complete Booking • Pay ₹${priceDetails.platformFee.toLocaleString()} Deposit`}
+                                        </span>
+                                    )}
+                                </button>
 
-                        {!isPackage && (
-                            <div data-nosnippet="true" className="flex items-center justify-center gap-2 text-[11px] text-slate-500 font-medium text-center px-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                                <span>
-                                    {paymentMode === "pay_at_hotel"
-                                        ? "No online payment required • Pay the full amount directly at the hotel during check-in."
-                                        : "On-demand concierge coordination • 100% deposit refund to UPI/Bank or free relocation if room is unavailable."}
-                                </span>
+                                {!isPackage && (
+                                    <div data-nosnippet="true" className="flex items-center justify-center gap-2 text-[11px] text-slate-500 font-medium text-center px-2">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                        <span>
+                                            {paymentMode === "pay_at_hotel"
+                                                ? "No online payment required • Pay the full amount directly at the hotel during check-in."
+                                                : "On-demand concierge coordination • 100% deposit refund to UPI/Bank or free relocation if room is unavailable."}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
-                        )}
+                        </form>
                     </div>
-                </form>
-            </div>
-        </div>
+                </div>
             </div >
         </div >
     );

@@ -709,15 +709,7 @@ export default function HotelDetailContent({ id, initialHotel }: { id: string, i
             }
         });
 
-        // 2. Sort fully valid promos to find the best applicable one (fallback to promoList if dates not strictly validated)
-        if (fullyValidPromos.length === 0 && promoList.length > 0) {
-            promoList.forEach(p => {
-                if (p && p.isActive !== false && p.is_active !== false) {
-                    fullyValidPromos.push(p);
-                }
-            });
-        }
-
+        // 2. Sort ONLY truly valid promos so Hotel page price matches Booking & Backend 1:1
         fullyValidPromos.sort((a: any, b: any) => Number(b.discountValue) - Number(a.discountValue));
         const bestPromo = fullyValidPromos[0];
 
