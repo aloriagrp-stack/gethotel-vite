@@ -120,12 +120,13 @@ export default function HotelDetailPage({ hotelId, initialHotel }: HotelDetailPa
         const pathname = window.location.pathname;
         if (pathname.includes('/hotels-directory/')) return;
 
-        const langMatch = pathname.match(/^\/(en|hi|de|ja|fr|es|zh|ar|ru|pt)(\/hotel\/.*)$/i);
+        const langMatch = pathname.match(/^\/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/hotel\/.*)$/i);
         const isHotelRoute = pathname.startsWith('/hotel/') || Boolean(langMatch);
         if (!isHotelRoute) return;
 
         const canonicalPath = getHotelUrl(hotel.id, hotel.name);
-        const targetPath = langMatch ? `/${langMatch[1]}${canonicalPath}` : canonicalPath;
+        const activeLang = langMatch ? langMatch[1].toLowerCase() : 'en';
+        const targetPath = `/${activeLang}${canonicalPath}`;
         if (pathname !== targetPath) {
             window.history.replaceState(null, '', `${targetPath}${window.location.search}${window.location.hash}`);
         }
@@ -159,7 +160,11 @@ export default function HotelDetailPage({ hotelId, initialHotel }: HotelDetailPa
         ? `/${hotel.city.toLowerCase().trim()}-hotels`
         : `/hotels?city=${encodeURIComponent(hotel.city || "")}`;
 
-    const cleanUrl = `${SITE.url}${getHotelUrl(hotel.id, hotel.name)}`;
+    const activeLangMatch = typeof window !== 'undefined'
+        ? window.location.pathname.match(/^\/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/|$)/i)
+        : null;
+    const activeLang = activeLangMatch ? activeLangMatch[1].toLowerCase() : 'en';
+    const cleanUrl = `${SITE.url}/${activeLang}${getHotelUrl(hotel.id, hotel.name)}`;
 
     const breadcrumb = buildBreadcrumbSchema([
         { name: "Home", url: "/" },

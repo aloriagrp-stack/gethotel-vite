@@ -106,25 +106,34 @@ DirectoryIndex index.html
 RewriteEngine On
 RewriteBase /
 
-# 1. Bypass API routes and existing physical files/directories
-RewriteCond %{REQUEST_URI} ^/api [NC]
+# 1. Bypass API routes, Next internals, and existing physical files/directories (except root /)
+RewriteCond %{REQUEST_URI} ^/(api|_next|images|fonts|\.well-known) [NC]
 RewriteRule ^ - [L]
 
+RewriteCond %{REQUEST_URI} !^/$
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# 2. Dynamic Next.js Catch-alls
-RewriteRule ^hotel/.*$ /hotel/1/index.html [L,QSA]
-RewriteRule ^hotels-directory/[^/]+/[^/]+/?$ /hotels-directory/delhi/stay/index.html [L,QSA]
-RewriteRule ^hotels-directory/?$ /hotels-directory/index.html [L,QSA]
-RewriteRule ^booking/.*$ /booking/details/1/index.html [L,QSA]
-RewriteRule ^bookings/.*$ /bookings/details/1/index.html [L,QSA]
-RewriteRule ^packages/.*$ /packages/1/index.html [L,QSA]
-RewriteRule ^tour-packages/.*$ /tour-packages/1/index.html [L,QSA]
-RewriteRule ^hotels-in/([^/]+)/([^/]+)/?$ /hotels-in/$1/$2/index.html [L,QSA]
-RewriteRule ^hotels-in/([^/]+)/?$ /hotels-in/$1/index.html [L,QSA]
-RewriteRule ^hotels/delhi/([^/]+)/?$ /hotels/delhi/$1/index.html [L,QSA]
+# 1.5 Enforce single canonical language prefix (/en/...) — 301 Redirect non-prefixed public URLs
+RewriteRule ^$ /en/ [R=301,L]
+
+RewriteCond %{REQUEST_URI} !^/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(/|$) [NC]
+RewriteCond %{REQUEST_URI} !^/(controlhub|admin|superadmin|partner-dashboard|api|_next|robots\.txt|sitemap.*\.xml|favicon) [NC]
+RewriteCond %{REQUEST_URI} !\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|otf|json|xml|txt|map)$ [NC]
+RewriteRule ^(.*)$ /en/$1 [R=301,L,QSA]
+
+# 2. Dynamic Next.js Catch-alls (supports language prefix e.g. /en/hotel/...)
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotel/.*$ /hotel/1/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotels-directory/[^/]+/[^/]+/?$ /hotels-directory/delhi/stay/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotels-directory/?$ /hotels-directory/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?booking/.*$ /booking/details/1/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?bookings/.*$ /bookings/details/1/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?packages/.*$ /packages/1/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?tour-packages/.*$ /tour-packages/1/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotels-in/([^/]+)/([^/]+)/?$ /hotels-in/$1/$2/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotels-in/([^/]+)/?$ /hotels-in/$1/index.html [L,QSA]
+RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotels/delhi/([^/]+)/?$ /hotels/delhi/$1/index.html [L,QSA]
 
 
 # 2.5 Canonical Redirects for Legacy / Alternative URL Variations

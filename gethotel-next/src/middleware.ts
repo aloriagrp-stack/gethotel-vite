@@ -58,12 +58,6 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
-  // 4. Handle Legacy 301 Redirections
-  if (LEGACY_301_MAP[cleanPath]) {
-    const destination = new URL(LEGACY_301_MAP[cleanPath] + search, origin);
-    return NextResponse.redirect(destination, { status: 301 });
-  }
-
   // 4b. Canonical Single URL for Super Admin ControlHub: /controlhub
   if (
     cleanPath === '/admin' || cleanPath.startsWith('/admin/') ||
@@ -71,6 +65,15 @@ export function middleware(request: NextRequest) {
     cleanPath === '/.controlhub' || cleanPath.startsWith('/.controlhub/')
   ) {
     const destination = new URL('/controlhub' + (search || ''), origin);
+    return NextResponse.redirect(destination, { status: 301 });
+  }
+
+  // 4c. Enforce /en/ prefix on all public pages (prevent duplicate non-prefixed URLs)
+  const isAdminOrPartner = cleanPath === '/controlhub' || cleanPath.startsWith('/controlhub/') ||
+    cleanPath === '/partner-dashboard' || cleanPath.startsWith('/partner-dashboard/');
+  if (!isAdminOrPartner) {
+    const prefixedTarget = LEGACY_301_MAP[cleanPath] || cleanPath;
+    const destination = new URL(`/en${prefixedTarget === '/' ? '/' : prefixedTarget}${search}`, origin);
     return NextResponse.redirect(destination, { status: 301 });
   }
 

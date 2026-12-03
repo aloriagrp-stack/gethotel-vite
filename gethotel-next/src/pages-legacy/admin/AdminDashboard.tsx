@@ -474,9 +474,7 @@ export default function SuperAdminDashboard() {
 
         setActionLoading(999999); // dummy for bulk
         try {
-            const res = bulkModal.type === 'approve'
-                ? await adminApi.bulkApprovePartnerRequests(selectedIds)
-                : await adminApi.bulkDeclinePartnerRequests(selectedIds);
+            const res = await adminApi.bulkDeclinePartnerRequests(selectedIds);
 
             if (res.success) {
                 alert(`Bulk ${bulkModal.type} processed successfully.`);
@@ -1065,12 +1063,6 @@ export default function SuperAdminDashboard() {
                                     {selectedIds.length > 0 && (
                                         <div className="flex items-center gap-2 pr-3 border-r border-slate-200">
                                             <span className="text-xs font-medium text-slate-900">{selectedIds.length} Selected</span>
-                                            <button
-                                                onClick={() => setBulkModal({ show: true, type: 'approve' })}
-                                                className="px-2.5 py-1 bg-white text-black text-xs font-medium rounded-md hover:bg-neutral-200 transition-colors"
-                                            >
-                                                Bulk Approve
-                                            </button>
                                             <button
                                                 onClick={() => setBulkModal({ show: true, type: 'decline' })}
                                                 className="px-2.5 py-1 bg-red-500/10 text-red-400 text-xs font-medium rounded-md hover:bg-red-500/20 transition-colors"
