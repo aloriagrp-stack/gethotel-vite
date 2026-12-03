@@ -4,7 +4,6 @@ const {
     getPartnerRequests,
     approvePartnerRequest,
     declinePartnerRequest,
-    bulkApprovePartnerRequests,
     bulkDeclinePartnerRequests,
     getBankDetails,
     saveBankDetails,
@@ -35,7 +34,6 @@ const partnerRequestValidation = [
 
 router.post('/request', partnerRequestValidation, submitPartnerRequest);
 router.get('/requests', protect, authorize('super_admin'), getPartnerRequests);
-router.put('/requests/bulk-approve', protect, authorize('super_admin'), bulkApprovePartnerRequests);
 router.put('/requests/bulk-decline', protect, authorize('super_admin'), bulkDeclinePartnerRequests);
 router.put('/requests/:id/approve', protect, authorize('super_admin'), approvePartnerRequest);
 router.put('/requests/:id/decline', protect, authorize('super_admin'), declinePartnerRequest);
