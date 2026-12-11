@@ -10,14 +10,30 @@ const nightsBetween = (checkIn, checkOut) => {
     return Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24));
 };
 
+const LIST_ROOM_SELECT = {
+    select: {
+        id: true,
+        name: true,
+        pricePerNight: true,
+        isHourlyEnabled: true,
+        hourlyRates: true,
+        maxOccupancy: true,
+        status: true,
+        totalInventory: true,
+        variants: true,
+    }
+};
+
 // @desc    Get all hotels
 // @route   GET /api/hotels
 // @access  Public
 exports.getHotels = async (req, res, next) => {
     try {
         console.log("Fetching hotels from database...");
-        const { city, listingType, limit } = req.query;
-        const parsedLimit = limit === "all" ? undefined : (parseInt(limit) > 0 ? parseInt(limit) : 1000);
+        const { city, listingType, limit, page } = req.query;
+        const parsedLimit = limit === "all" ? undefined : (parseInt(limit) > 0 ? parseInt(limit) : 50);
+        const parsedPage = parseInt(page) > 0 ? parseInt(page) : 1;
+        const parsedSkip = parsedLimit ? (parsedPage - 1) * parsedLimit : undefined;
         const whereClause = {};
         if (city && city !== "All" && city !== "India") {
             whereClause.city = { contains: city };
@@ -59,7 +75,7 @@ exports.getHotels = async (req, res, next) => {
                     mmtPrice: true,
                     otaCurrency: true,
                     otaLastFetchedAt: true,
-                    room: true,
+                    room: LIST_ROOM_SELECT,
                     coupon: true
                 },
                 orderBy: [
@@ -67,6 +83,7 @@ exports.getHotels = async (req, res, next) => {
                     { listingType: 'asc' }, // 'bookable' comes before 'directory'
                     { id: 'desc' }
                 ],
+                skip: parsedSkip,
                 take: parsedLimit
             });
         } catch (findErr) {
@@ -312,7 +329,7 @@ exports.searchHotels = async (req, res, next) => {
                     isTrending: true,
                     isActive: true,
                     qualityScore: true,
-                    room: true,
+                    room: LIST_ROOM_SELECT,
                     coupon: true
                 }
             });
@@ -323,7 +340,7 @@ exports.searchHotels = async (req, res, next) => {
                     isActive: true
                 },
                 include: {
-                    room: true,
+                    room: LIST_ROOM_SELECT,
                     coupon: true
                 },
                 take: 50

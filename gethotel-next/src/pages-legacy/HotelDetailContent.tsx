@@ -449,7 +449,7 @@ export default function HotelDetailContent({ id, initialHotel }: { id: string, i
         if (hotel?.city) {
             const fetchTrending = async () => {
                 try {
-                    const res = await hotelApi.getHotels();
+                    const res = await hotelApi.getHotels(hotel.city);
                     const filtered = (res.data || []).filter((h: any) =>
                         h.city?.toLowerCase() === hotel.city?.toLowerCase() &&
                         h.id !== hotel.id &&

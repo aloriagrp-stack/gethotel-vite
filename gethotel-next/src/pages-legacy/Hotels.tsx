@@ -147,8 +147,26 @@ function HotelListingContent() {
     }, [allHotels, stayType]);
 
     const loadMore = useCallback(() => {
-        setPage(prev => prev + 1);
-    }, []);
+        if (!loading && hasMore) {
+            setPage(prev => prev + 1);
+        }
+    }, [loading, hasMore]);
+
+    const loadMoreRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        const el = loadMoreRef.current;
+        if (!el || !hasMore || loading) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting) {
+                    loadMore();
+                }
+            },
+            { rootMargin: "400px" }
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [hasMore, loading, loadMore]);
 
     const handleFilterChange = (f: FilterState) => {
         setFilters(f);
@@ -315,7 +333,7 @@ function HotelListingContent() {
                                 </div>
 
                                 {hasMore && (
-                                    <div className="mt-8 flex justify-center py-4">
+                                    <div ref={loadMoreRef} className="mt-8 flex justify-center py-4">
                                         <button
                                             onClick={loadMore}
                                             disabled={loading}
