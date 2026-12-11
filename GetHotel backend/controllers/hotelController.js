@@ -24,6 +24,27 @@ const LIST_ROOM_SELECT = {
     }
 };
 
+const slimHotelListPayload = (hotels) => {
+    return (hotels || []).map((h) => {
+        let parsedImgs = [];
+        if (h.images) {
+            try {
+                const arr = typeof h.images === 'string' ? JSON.parse(h.images) : h.images;
+                if (Array.isArray(arr)) {
+                    // Keep up to 3 HTTP(S) image URLs for list cards; skip multi-MB inline base64 blobs
+                    parsedImgs = arr
+                        .filter((u) => typeof u === 'string' && !u.startsWith('data:image/') && u.length < 1500)
+                        .slice(0, 3);
+                }
+            } catch (_) { }
+        }
+        return {
+            ...h,
+            images: JSON.stringify(parsedImgs),
+        };
+    });
+};
+
 // @desc    Get all hotels
 // @route   GET /api/hotels
 // @access  Public
@@ -31,7 +52,7 @@ exports.getHotels = async (req, res, next) => {
     try {
         console.log("Fetching hotels from database...");
         const { city, listingType, limit, page } = req.query;
-        const parsedLimit = limit === "all" ? undefined : (parseInt(limit) > 0 ? parseInt(limit) : 50);
+        const parsedLimit = limit === "all" ? undefined : (parseInt(limit) > 0 ? parseInt(limit) : 20);
         const parsedPage = parseInt(page) > 0 ? parseInt(page) : 1;
         const parsedSkip = parsedLimit ? (parsedPage - 1) * parsedLimit : undefined;
         const whereClause = {};
@@ -101,9 +122,10 @@ exports.getHotels = async (req, res, next) => {
             sql += ` ORDER BY isFeatured DESC, listingType ASC, id DESC LIMIT ${parsedLimit || 1000}`;
             hotels = await prisma.$queryRawUnsafe(sql, ...params);
         }
-        const count = hotels ? hotels.length : 0;
+        const slimmed = slimHotelListPayload(hotels);
+        const count = slimmed.length;
         console.log(`Found ${count} hotels.`);
-        res.status(200).json({ success: true, count, data: hotels || [] });
+        res.status(200).json({ success: true, count, data: slimmed });
     } catch (err) {
         console.error("DATABASE_ERROR:", err);
         res.status(500).json({ success: false, message: "Database Connection Error", error: err.message });
