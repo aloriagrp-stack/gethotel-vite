@@ -136,7 +136,13 @@ export default function DestinationLanding({
                 });
 
                 response = await hotelApi.searchHotels(params);
-                setHotels(response.data || []);
+                let list = response.data || [];
+                // Fallback to unfiltered city inventory if a strict filter (e.g. budget/luxury) has 0 matches
+                if (list.length === 0 && filterSlug) {
+                    const fallbackRes = await hotelApi.searchHotels({ city: queryCity, limit: "20" });
+                    list = fallbackRes.data || [];
+                }
+                setHotels(list);
             } catch (err) {
                 console.error(`Failed to fetch hotels for ${city}:`, err);
                 setHotels([]);
@@ -205,7 +211,7 @@ export default function DestinationLanding({
         /^\/+/,
         ""
     );
-    const langPrefix = currentLang === "en" ? "" : `/${currentLang}`;
+    const langPrefix = `/${currentLang}`;
     const pagePath = `${langPrefix}/${rawPath}`;
 
     const breadcrumbs = [
@@ -247,6 +253,7 @@ export default function DestinationLanding({
                 keywords={keywords}
                 ogUrl={`${SITE.url}${pagePath}`}
                 canonicalUrl={`${SITE.url}${pagePath}`}
+                noIndex={!loading && hotels.length === 0}
                 schemas={schemas}
             />
 
