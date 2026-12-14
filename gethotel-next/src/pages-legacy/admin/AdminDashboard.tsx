@@ -711,14 +711,16 @@ export default function SuperAdminDashboard() {
     return (
         <div className={cn(activeTab === "ai-copilot" ? "p-0 h-screen overflow-hidden flex flex-col" : "p-0", "min-w-0")}>
             {activeTab !== "ai-copilot" && activeTab !== "destination-analytics" && activeTab !== "destinations" && activeTab !== "hotels" && activeTab !== "controlhub" && activeTab !== "directory" && (
-                <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-slate-200/80 pb-4">
-                    <div>
-                        <h2 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                            {activeTab === 'overview' ? 'Overview' : activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
-                        </h2>
-                        <p className="text-slate-500 text-xs mt-0.5">Monitoring platform statistics and property requests.</p>
-                    </div>
+                <header className={cn("flex flex-col sm:flex-row sm:items-center gap-3 mb-5 border-b border-slate-200/80 pb-4", activeTab === 'overview' ? "justify-end" : "justify-between")}>
+                    {activeTab !== 'overview' && (
+                        <div>
+                            <h2 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
+                            </h2>
+                            <p className="text-slate-500 text-xs mt-0.5">Monitoring platform statistics and property requests.</p>
+                        </div>
+                    )}
                     <div className="flex items-center gap-2 w-full sm:w-auto">
                         <div className="relative flex-1 sm:w-56">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
