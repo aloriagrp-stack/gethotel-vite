@@ -16,6 +16,7 @@ export default function Flights() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [hasResults, setHasResults] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [routeSearchingLabel, setRouteSearchingLabel] = useState<string | null>(null);
   const [activeRouteTab, setActiveRouteTab] = useState<"domestic" | "international">("domestic");
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -64,6 +65,7 @@ export default function Flights() {
         }
         if (resultsReady !== undefined) {
           setHasResults((prev) => prev || resultsReady);
+          if (resultsReady) setRouteSearchingLabel(null);
         }
         setLoaded(true);
       }
@@ -144,8 +146,11 @@ export default function Flights() {
     const dep = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const dd = String(dep.getDate()).padStart(2, "0");
     const mm = String(dep.getMonth() + 1).padStart(2, "0");
-    const flightSearch = `${fromCode.toUpperCase()}${dd}${mm}${toCode.toUpperCase()}1`;
+    const from = fromCode.toUpperCase();
+    const to = toCode.toUpperCase();
+    const flightSearch = `${from}${dd}${mm}${to}1`;
     const nextUrl = `/flights-widget.html?flightSearch=${encodeURIComponent(flightSearch)}&v=1.5.1&ts=${Date.now()}`;
+    setRouteSearchingLabel(`${from} → ${to}`);
     setLoaded(false);
     setHasResults(true);
     setWidgetUrl(nextUrl);
@@ -153,6 +158,7 @@ export default function Flights() {
     if (searchWidgetRef.current) {
       searchWidgetRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+    setTimeout(() => setRouteSearchingLabel(null), 5000);
   }, []);
 
   const airlinesList = [
@@ -176,6 +182,30 @@ export default function Flights() {
         ogUrl={typeof window !== 'undefined' ? window.location.href : ""}
         canonicalUrl={typeof window !== 'undefined' ? window.location.href : ""}
       />
+
+      {/* Minimal GHS Logo Route-Search Loading Popup */}
+      <AnimatePresence>
+        {routeSearchingLabel && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/20 backdrop-blur-[2px] pointer-events-none px-4"
+          >
+            <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl px-6 py-4 flex items-center gap-3.5">
+              <div className="w-8 h-8 rounded-full border-2 border-brand-100 border-t-brand-600 animate-spin shrink-0" />
+              <div>
+                <div className="text-sm font-black tracking-tight text-slate-900 leading-none">
+                  GetHotelStays<span className="text-brand-600">.</span>
+                </div>
+                <div className="text-xs font-semibold text-slate-500 mt-1">
+                  Searching {routeSearchingLabel} fares...
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Clean Minimal Breadcrumb without harsh bottom border */}
       <nav aria-label="Breadcrumb" className="bg-white py-2.5 px-4 md:px-8 text-xs text-slate-500">
