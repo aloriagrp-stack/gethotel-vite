@@ -710,7 +710,7 @@ export default function SuperAdminDashboard() {
 
     return (
         <div className={cn(activeTab === "ai-copilot" ? "p-0 h-screen overflow-hidden flex flex-col" : "p-0", "min-w-0")}>
-            {activeTab !== "ai-copilot" && activeTab !== "destination-analytics" && activeTab !== "destinations" && activeTab !== "hotels" && activeTab !== "controlhub" && activeTab !== "directory" && (
+            {activeTab !== "ai-copilot" && activeTab !== "destination-analytics" && activeTab !== "destinations" && activeTab !== "hotels" && activeTab !== "controlhub" && activeTab !== "directory" && activeTab !== "news" && (
                 <header className={cn("flex flex-col sm:flex-row sm:items-center gap-3 mb-5 border-b border-slate-200/80 pb-4", activeTab === 'overview' ? "justify-end" : "justify-between")}>
                     {activeTab !== 'overview' && (
                         <div>
