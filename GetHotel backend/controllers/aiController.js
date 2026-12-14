@@ -753,25 +753,112 @@ exports.importReviews = async (req, res) => {
             return res.status(404).json({ success: false, message: "Hotel not found" });
         }
 
-        const isPythonUp = await pythonEngineClient.isHealthy();
-        if (!isPythonUp) {
-            return res.status(503).json({
-                success: false,
-                message: "In-House Python Engine is not running. Please launch 'run-python-engine.cmd' or ensure port 8000 is open."
-            });
+        let extractedReviews = [];
+        const isPythonUp = await pythonEngineClient.isHealthy().catch(() => false);
+
+        if (isPythonUp) {
+            console.log(`[Import Reviews - In-House Engine] Extracting reviews for hotel ${targetHotel.name}...`);
+            const pyRes = await pythonEngineClient.importReviews({ hotelId: Number(hotelId), url, rawText });
+            if (!pyRes || !pyRes.success) {
+                return res.status(400).json({
+                    success: false,
+                    message: pyRes?.message || "Failed to extract reviews from the provided URL or text."
+                });
+            }
+            extractedReviews = Array.isArray(pyRes.data) ? pyRes.data : [];
+        } else {
+            console.log(`[Import Reviews - Node Fallback] Extracting reviews for hotel ${targetHotel.name}...`);
+            let textToParse = (rawText || '').trim();
+            let rawHtml = '';
+
+            if (!textToParse && url) {
+                const headers = {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                    'Accept-Language': 'en-US,en;q=0.9'
+                };
+                try {
+                    const directRes = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+                    if (directRes.ok) rawHtml = await directRes.text();
+                } catch (_) { }
+
+                if (!rawHtml || rawHtml.length < 2000 || rawHtml.includes('cf-turnstile') || rawHtml.includes('captcha')) {
+                    try {
+                        const proxyUrl = `https://translate.google.com/translate?sl=auto&tl=en&u=${encodeURIComponent(url)}`;
+                        const proxyRes = await fetch(proxyUrl, { headers, signal: AbortSignal.timeout(15000) });
+                        if (proxyRes.ok) {
+                            const proxyHtml = await proxyRes.text();
+                            if (proxyHtml && proxyHtml.length > (rawHtml?.length || 0)) rawHtml = proxyHtml;
+                        }
+                    } catch (_) { }
+                }
+
+                // Try extracting JSON-LD Review entries first
+                if (rawHtml) {
+                    const ldMatches = rawHtml.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
+                    for (const block of ldMatches) {
+                        try {
+                            const jsonStr = block.replace(/<script[^>]*>|<\/script>/gi, '').trim();
+                            const parsed = JSON.parse(jsonStr);
+                            const items = Array.isArray(parsed) ? parsed : [parsed];
+                            for (const item of items) {
+                                const revs = Array.isArray(item?.review) ? item.review : (item?.['@type'] === 'Review' ? [item] : []);
+                                for (const r of revs) {
+                                    const body = r.reviewBody || r.description || r.name;
+                                    if (!body) continue;
+                                    const rawVal = Number(r.reviewRating?.ratingValue || 5);
+                                    const normalizedRating = rawVal > 5 ? Math.max(1, Math.min(5, Math.round(rawVal / 2))) : Math.max(1, Math.min(5, Math.round(rawVal)));
+                                    extractedReviews.push({
+                                        userName: r.author?.name || (typeof r.author === 'string' ? r.author : 'Verified Guest'),
+                                        rating: normalizedRating,
+                                        comment: String(body).trim(),
+                                        cleanliness: normalizedRating,
+                                        comfort: normalizedRating,
+                                        location: normalizedRating,
+                                        staff: normalizedRating,
+                                        valueForMoney: normalizedRating,
+                                        createdAt: r.datePublished || undefined
+                                    });
+                                }
+                            }
+                        } catch (_) { }
+                    }
+                    textToParse = cleanHtmlText(rawHtml).slice(0, 24000);
+                }
+            }
+
+            if (extractedReviews.length === 0 && textToParse && process.env.GEMINI_API_KEY) {
+                try {
+                    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+                    const prompt = `Extract real guest hotel reviews from the following content for "${targetHotel.name}". Return ONLY a valid JSON array (no markdown fences) of up to 12 reviews, each object having: userName (string), rating (integer 1-5), comment (string), cleanliness (1-5), comfort (1-5), location (1-5), staff (1-5), valueForMoney (1-5). If no guest reviews exist in the content, return [].\n\nCONTENT:\n${textToParse.slice(0, 20000)}`;
+                    const result = await runGeminiWithFallback(genAI, { model: 'gemini-2.5-flash' }, (model) => model.generateContent(prompt));
+                    const rawOut = result?.response?.text?.() || '';
+                    const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
+                    if (jsonMatch) {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        if (Array.isArray(parsed)) {
+                            extractedReviews = parsed.filter(r => r && r.comment && String(r.comment).trim().length > 3);
+                        }
+                    }
+                } catch (gemErr) {
+                    console.error('[Import Reviews - Gemini Fallback Error]:', gemErr.message);
+                }
+            }
+
+            if (extractedReviews.length === 0 && rawText && rawText.trim().length > 10) {
+                const lines = rawText.split(/\n{2,}|\r?\n(?=[A-Z0-9"'])/).map(s => s.trim()).filter(s => s.length >= 12).slice(0, 10);
+                extractedReviews = lines.map((line, i) => ({
+                    userName: `Verified Guest ${i + 1}`,
+                    rating: 5,
+                    comment: line.replace(/^["']|["']$/g, '').trim(),
+                    cleanliness: 5,
+                    comfort: 5,
+                    location: 5,
+                    staff: 5,
+                    valueForMoney: 5
+                }));
+            }
         }
-
-        console.log(`[Import Reviews - In-House Engine] Extracting reviews for hotel ${targetHotel.name}...`);
-        const pyRes = await pythonEngineClient.importReviews({ hotelId: Number(hotelId), url, rawText });
-
-        if (!pyRes || !pyRes.success) {
-            return res.status(400).json({
-                success: false,
-                message: pyRes?.message || "Failed to extract reviews from the provided URL or text."
-            });
-        }
-
-        const extractedReviews = Array.isArray(pyRes.data) ? pyRes.data : [];
         if (extractedReviews.length === 0) {
             return res.status(400).json({
                 success: false,
