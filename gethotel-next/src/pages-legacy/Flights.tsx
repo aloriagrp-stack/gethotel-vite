@@ -140,6 +140,21 @@ export default function Flights() {
     }
   }, []);
 
+  const handleRouteSearch = useCallback((fromCode: string, toCode: string) => {
+    const dep = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const dd = String(dep.getDate()).padStart(2, "0");
+    const mm = String(dep.getMonth() + 1).padStart(2, "0");
+    const flightSearch = `${fromCode.toUpperCase()}${dd}${mm}${toCode.toUpperCase()}1`;
+    const nextUrl = `/flights-widget.html?flightSearch=${encodeURIComponent(flightSearch)}&v=1.5.1&ts=${Date.now()}`;
+    setLoaded(false);
+    setHasResults(true);
+    setWidgetUrl(nextUrl);
+    lastGoodUrlRef.current = nextUrl;
+    if (searchWidgetRef.current) {
+      searchWidgetRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
   const airlinesList = [
     { name: "IndiGo", fleet: "350+ Aircraft", desc: "Punctual, extensive domestic network & budget routes across India." },
     { name: "Air India", fleet: "Full-Service Fleet", desc: "National carrier with complimentary meals, checked baggage & global routes." },
@@ -330,8 +345,8 @@ export default function Flights() {
                   </div>
                   <button
                     type="button"
-                    onClick={scrollToSearch}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-brand-600 text-slate-800 hover:text-white transition-colors border border-slate-200"
+                    onClick={() => handleRouteSearch(route.fromCode, route.toCode)}
+                    className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-brand-600 text-slate-800 hover:text-white transition-colors border border-slate-200 cursor-pointer"
                   >
                     Search Fares
                   </button>
