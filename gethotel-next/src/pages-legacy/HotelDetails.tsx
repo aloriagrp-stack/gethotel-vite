@@ -139,6 +139,7 @@ export default function HotelDetailPage({ hotelId, initialHotel }: HotelDetailPa
     if (error || !hotel) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center text-center p-6 bg-[#050505] text-white">
+                <SEOHead title="Hotel Not Found | GetHotelStays" description="Requested property was not found." noIndex={true} />
                 <h2 className="text-3xl font-black mb-3">404 - Hotel Not Found</h2>
                 <p className="text-neutral-400 text-sm mb-6 max-w-md">
                     We couldn't find the requested property. It may have been moved or updated.
