@@ -1,48 +1,91 @@
 import type { Metadata } from "next";
 import ClientHotelDetailsPage from "@/pages-legacy/HotelDetails";
 import { allDelhiHotels } from "@/lib/delhiHotelsHelper";
+import { slugify } from "@/lib/utils";
 
-export function generateStaticParams() {
-  return [{ id: "1" }];
+const PROD_API_URL = "https://gethotelstays.com/api";
+
+function getBuildApiUrl(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  return process.env.NODE_ENV === "production" ? PROD_API_URL : "http://localhost:5000/api";
+}
+
+// Module-level build cache so generateStaticParams, generateMetadata, and Page share ~9 API calls instead of 1,600+
+let bookableCachePromise: Promise<Map<string, any>> | null = null;
+
+async function getBookableHotelsMap(): Promise<Map<string, any>> {
+  if (bookableCachePromise) return bookableCachePromise;
+  bookableCachePromise = (async () => {
+    const map = new Map<string, any>();
+    const apiUrl = getBuildApiUrl();
+    try {
+      for (let page = 1; page <= 20; page++) {
+        const res = await fetch(`${apiUrl}/hotels?listingType=bookable&limit=100&page=${page}`, {
+          cache: "force-cache",
+        });
+        if (!res.ok) break;
+        const json = await res.json();
+        const rows = Array.isArray(json?.data) ? json.data : [];
+        if (rows.length === 0) break;
+        for (const h of rows) {
+          if (!h?.name) continue;
+          const slug = slugify(h.name);
+          if (slug && !map.has(slug)) {
+            map.set(slug, h);
+          }
+        }
+        if (rows.length < 100) break;
+      }
+    } catch (_) {}
+    return map;
+  })();
+  return bookableCachePromise;
+}
+
+export async function generateStaticParams() {
+  const map = await getBookableHotelsMap();
+  const params = [{ id: "1" }];
+  for (const slug of map.keys()) {
+    if (slug !== "1") params.push({ id: slug });
+  }
+  return params;
+}
+
+async function resolveHotelForBuild(id: string): Promise<any | null> {
+  if (id === "1") return null;
+  const map = await getBookableHotelsMap();
+  const decoded = decodeURIComponent(id).trim();
+  const cleanSlug = slugify(decoded);
+
+  if (map.has(cleanSlug)) return map.get(cleanSlug);
+  if (map.has(decoded)) return map.get(decoded);
+
+  try {
+    const apiUrl = getBuildApiUrl();
+    const res = await fetch(`${apiUrl}/hotels/${encodeURIComponent(decoded)}`, { next: { revalidate: 3600 } });
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data) return json.data;
+    }
+  } catch (_) {}
+
+  const staticMatch = (allDelhiHotels as any[]).find((h: any) =>
+    String(h.id) === decoded ||
+    slugify(h.name) === cleanSlug ||
+    slugify(h.name).includes(cleanSlug) ||
+    cleanSlug.includes(slugify(h.name))
+  );
+  return staticMatch || null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  
-  let formattedName = id ? id.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase()) : `Hotel #${id}`;
-  let city = "India";
-  let isDirectory = false;
-  let contactPhone = "";
+  const hotel = await resolveHotelForBuild(id);
 
-  try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-    const res = await fetch(`${apiUrl}/hotels/${id}`, { next: { revalidate: 3600 } });
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success && json.data) {
-        formattedName = json.data.name;
-        city = json.data.city || "India";
-        isDirectory = json.data.listingType === "directory";
-        contactPhone = json.data.contactPhone || "";
-      }
-    }
-  } catch (_) {}
-
-  if (!formattedName || formattedName === `Hotel #${id}`) {
-    const slugify = (s: string) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const cleanSlug = slugify(id);
-    const staticMatch = (allDelhiHotels as any[]).find((h: any) =>
-      String(h.id) === id ||
-      slugify(h.name) === cleanSlug ||
-      slugify(h.name).includes(cleanSlug) ||
-      cleanSlug.includes(slugify(h.name))
-    );
-    if (staticMatch) {
-      formattedName = staticMatch.name;
-      city = staticMatch.city || "India";
-      contactPhone = staticMatch.contactPhone || "";
-    }
-  }
+  let formattedName = hotel?.name || (id ? id.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase()) : `Hotel #${id}`);
+  let city = hotel?.city || "India";
+  let isDirectory = hotel?.listingType === "directory";
+  let contactPhone = hotel?.contactPhone || "";
 
   const title = isDirectory
     ? `${formattedName}, ${city} — Verified Contact Number, Phone & Rates | GetHotelStays`
@@ -51,11 +94,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const phoneSnippet = contactPhone ? ` (Phone: ${contactPhone})` : "";
   const description = isDirectory
     ? `Direct contact phone number${phoneSnippet}, email & reception address for ${formattedName}, ${city}. Call front desk directly or compare live Booking.com & MMT deals on GetHotelStays.`
-    : `Book ${formattedName} in ${city} online with 12% deposit. Verified property, couple-friendly, instant confirmation & 24/7 support on GetHotelStays.`;
+    : `Book ${formattedName} in ${city} online with 12% deposit or Pay at Hotel. Verified property, couple-friendly, instant confirmation & 24/7 support on GetHotelStays.`;
+
+  const canonicalSlug = hotel?.name ? slugify(hotel.name) : id;
+  const canonicalUrl = `https://gethotelstays.com/en/hotel/${canonicalSlug}`;
 
   return {
     title: { absolute: title },
     description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     keywords: [
       formattedName,
       `${formattedName} contact number`,
@@ -71,6 +120,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     openGraph: {
       title,
       description,
+      url: canonicalUrl,
       siteName: "GetHotelStays",
     }
   };
@@ -78,31 +128,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  let initialHotel = null;
-  try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-    const res = await fetch(`${apiUrl}/hotels/${id}`, { next: { revalidate: 3600 } });
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success && json.data) {
-        initialHotel = json.data;
-      }
-    }
-  } catch (_) {}
-
-  if (!initialHotel) {
-    const slugify = (s: string) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const cleanSlug = slugify(id);
-    const staticMatch = (allDelhiHotels as any[]).find((h: any) =>
-      String(h.id) === id ||
-      slugify(h.name) === cleanSlug ||
-      slugify(h.name).includes(cleanSlug) ||
-      cleanSlug.includes(slugify(h.name))
-    );
-    if (staticMatch) {
-      initialHotel = staticMatch;
-    }
-  }
+  const initialHotel = await resolveHotelForBuild(id);
 
   let hotelSchema = null;
   if (initialHotel) {

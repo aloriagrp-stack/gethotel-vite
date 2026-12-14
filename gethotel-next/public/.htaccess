@@ -123,7 +123,10 @@ RewriteCond %{REQUEST_URI} !^/(controlhub|admin|superadmin|partner-dashboard|api
 RewriteCond %{REQUEST_URI} !\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|otf|json|xml|txt|map)$ [NC]
 RewriteRule ^(.*)$ /en/$1 [R=301,L,QSA]
 
-# 2. Dynamic Next.js Catch-alls (supports language prefix e.g. /en/hotel/...)
+# 2. Dynamic Next.js Catch-alls (serve pre-rendered /hotel/<slug>/index.html if present, else fallback shell)
+RewriteCond %{DOCUMENT_ROOT}/hotel/$1/index.html -f
+RewriteRule ^(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/hotel/([^/]+)/?$ /hotel/$1/index.html [L,QSA]
+
 RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotel/.*$ /hotel/1/index.html [L,QSA]
 RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotels-directory/[^/]+/[^/]+/?$ /hotels-directory/delhi/stay/index.html [L,QSA]
 RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotels-directory/?$ /hotels-directory/index.html [L,QSA]
