@@ -104,7 +104,6 @@ export default function AdminControlHub({ hotels, loading = false }: AdminContro
             {/* Category switcher cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
                 {stats.map((stat) => {
-                    const Icon = stat.icon;
                     const isActive = subTab === stat.type;
                     return (
                         <button
@@ -122,12 +121,6 @@ export default function AdminControlHub({ hotels, loading = false }: AdminContro
                                 <span className={cn("text-[11px] sm:text-xs font-semibold tracking-wide truncate mr-1", isActive ? "text-slate-300" : "text-slate-500")}>
                                     {stat.label}
                                 </span>
-                                <div className={cn(
-                                    "w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors",
-                                    isActive ? "bg-white/10 text-emerald-400" : "bg-slate-100 text-slate-500"
-                                )}>
-                                    <Icon className="w-3.5 h-3.5" />
-                                </div>
                             </div>
                             <div className="flex items-baseline justify-between">
                                 <h3 className={cn("text-xl sm:text-2xl font-bold tracking-tight", isActive ? "text-white" : "text-slate-900")}>
