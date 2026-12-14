@@ -151,24 +151,54 @@ async function generateSitemap(prisma) {
         const urlsetOpen = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         const urlsetClose = '</urlset>';
         
-        // Extract all non-hotel URLs (static pages & city landing pages) to prevent duplicates
+        const toEnUrl = (rawUrl) => {
+            try {
+                const u = new URL(rawUrl);
+                let p = u.pathname || '/';
+                if (!p.startsWith('/en/') && p !== '/en') {
+                    p = p === '/' ? '/en/' : `/en${p}`;
+                }
+                return `${u.origin}${p}`;
+            } catch (_) {
+                return rawUrl;
+            }
+        };
+
+        // Extract all non-hotel, non-package URLs deduplicated via Set
         const urlRegex = /<url>([\s\S]*?)<\/url>/g;
         let match;
         const baseUrls = [];
-        
+        const seenLocs = new Set();
+
+        const pushUniqueUrl = (loc, lastmod, changefreq, priority) => {
+            const finalLoc = toEnUrl(loc);
+            if (seenLocs.has(finalLoc)) return;
+            seenLocs.add(finalLoc);
+            baseUrls.push(`  <url>\n    <loc>${finalLoc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`);
+        };
+
         while ((match = urlRegex.exec(originalSitemap)) !== null) {
             const urlBlock = match[0];
-            // Keep only static and city pages (which do not point to /hotel/)
-            if (!urlBlock.includes('/hotel/')) {
-                baseUrls.push(urlBlock.trim());
-            }
+            if (urlBlock.includes('/hotel/') || urlBlock.includes('/packages/')) continue;
+            const locM = urlBlock.match(/<loc>(.*?)<\/loc>/);
+            if (!locM) continue;
+            const lmM = urlBlock.match(/<lastmod>(.*?)<\/lastmod>/);
+            const cfM = urlBlock.match(/<changefreq>(.*?)<\/changefreq>/);
+            const prM = urlBlock.match(/<priority>(.*?)<\/priority>/);
+            pushUniqueUrl(
+                locM[1].trim(),
+                lmM ? lmM[1].trim() : '2026-12-14',
+                cfM ? cfM[1].trim() : 'daily',
+                prM ? prM[1].trim() : '0.80'
+            );
         }
         
-        // Append dynamic hotel URLs
+        // Append dynamic hotel URLs (canonical /en/hotel/<slug>)
         hotels.forEach(h => {
             const slug = slugify(h.name);
-            const date = h.updatedAt ? new Date(h.updatedAt).toISOString().split('T')[0] : '2026-06-24';
-            baseUrls.push(`  <url>\n    <loc>https://gethotelstays.com/hotel/${slug}</loc>\n    <lastmod>${date}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.90</priority>\n  </url>`);
+            if (!slug) return;
+            const date = h.updatedAt ? new Date(h.updatedAt).toISOString().split('T')[0] : '2026-12-14';
+            pushUniqueUrl(`https://gethotelstays.com/en/hotel/${slug}`, date, 'daily', '0.90');
         });
 
         // Append dynamic Tour Package URLs
@@ -178,7 +208,7 @@ async function generateSitemap(prisma) {
             if (Array.isArray(pkgRows) && pkgRows.length > 0) {
                 pkgRows.forEach(p => {
                     const pDate = p.updated_at ? new Date(p.updated_at).toISOString().split('T')[0] : today;
-                    baseUrls.push(`  <url>\n    <loc>https://gethotelstays.com/packages/${p.slug}</loc>\n    <lastmod>${pDate}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.90</priority>\n  </url>`);
+                    pushUniqueUrl(`https://gethotelstays.com/en/packages/${p.slug}`, pDate, 'weekly', '0.90');
                 });
                 console.log(`[sitemap] Added ${pkgRows.length} tour package URLs to sitemap.`);
             }
@@ -218,11 +248,8 @@ async function generateSitemap(prisma) {
             }
 
             if (delhiEntries.length > 0) {
-                const existingSitemapText = baseUrls.join('\n');
                 for (const entry of delhiEntries) {
-                    if (!existingSitemapText.includes(entry.url)) {
-                        baseUrls.push(`  <url>\n    <loc>${entry.url}</loc>\n    <lastmod>${entry.lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`);
-                    }
+                    pushUniqueUrl(entry.url, entry.lastmod, 'weekly', entry.priority);
                 }
 
                 const manifest = {

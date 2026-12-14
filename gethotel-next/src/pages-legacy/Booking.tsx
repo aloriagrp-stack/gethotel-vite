@@ -519,6 +519,13 @@ function BookingContent() {
     });
 
     const onSubmit = async (data: GuestFormData) => {
+        if (!user) {
+            const redirectTarget = typeof window !== 'undefined'
+                ? `${window.location.pathname}${window.location.search}`
+                : '/booking';
+            router(`/login?redirect=${encodeURIComponent(redirectTarget)}`);
+            return;
+        }
         setIsSubmitting(true);
         try {
             let bookingStatus = 'confirmed';

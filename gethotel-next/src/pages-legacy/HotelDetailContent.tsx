@@ -381,11 +381,7 @@ export default function HotelDetailContent({ id, initialHotel }: { id: string, i
             return;
         }
 
-        if (!user) {
-            playTannSound();
-            setActionPopup({ type: 'login', message: 'Please log in first to continue booking.', isOpen: true });
-            return;
-        }
+        // Allow guest room selection freely; login is checked at final checkout submit on /booking
 
         // Add to Cart with variant awareness
         const cartKey = variantIdx !== undefined ? `${roomId}_${variantIdx}` : roomId.toString();
