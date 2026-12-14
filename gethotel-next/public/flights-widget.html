@@ -817,19 +817,20 @@
     }
 
     function getActualContentHeight() {
-      var allElements = document.body.getElementsByTagName("*");
+      var wrapper = document.getElementById('widget-wrapper') || document.body;
       var maxBottom = 0;
-      for (var i = 0; i < allElements.length; i++) {
-        var child = allElements[i];
-        if (child.id === 'widget-wrapper') continue;
-        if (child.offsetWidth > 0 && child.offsetHeight > 0) {
-          var rect = child.getBoundingClientRect();
-          var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-          var bottom = rect.bottom + scrollY;
-          if (bottom > maxBottom) {
-            maxBottom = bottom;
-          }
+      var targets = [document.getElementById('search-card'), document.getElementById('tpwl-tickets')];
+      for (var t = 0; t < targets.length; t++) {
+        var node = targets[t];
+        if (node && node.offsetHeight > 0) {
+          var r = node.getBoundingClientRect();
+          var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
+          var b = r.bottom + sy;
+          if (b > maxBottom) maxBottom = b;
         }
+      }
+      if (maxBottom === 0) {
+        maxBottom = wrapper.scrollHeight || 170;
       }
 
       var resultsLoaded = hasSearchResults();
@@ -851,6 +852,9 @@
         var card = document.getElementById('search-card');
         var cardBottom = card ? (card.getBoundingClientRect().bottom + (window.pageYOffset || 0)) : 160;
         maxBottom = Math.max(maxBottom, Math.ceil(cardBottom) + 16);
+      } else {
+        // Cap results container height to prevent fixed-overlay 100vh feedback loops
+        maxBottom = Math.min(Math.max(maxBottom + 16, 700), 2400);
       }
 
       // Base minimum card height
@@ -874,7 +878,7 @@
       var height = data.height;
       if (
         force ||
-        Math.abs(height - lastSentHeight) > 4 ||
+        Math.abs(height - lastSentHeight) > 8 ||
         data.isDropdownOpen !== lastSentDropdownState ||
         data.hasResults !== lastSentResultsState
       ) {
@@ -883,7 +887,7 @@
         lastSentResultsState = data.hasResults;
         window.parent.postMessage({
           type: 'resize-iframe',
-          height: height + 16,
+          height: height,
           isDropdownOpen: data.isDropdownOpen,
           hasResults: data.hasResults
         }, '*');

@@ -56,7 +56,7 @@ export default function Flights() {
         if (dropdownOpen && !resultsReady) {
           setIframeHeight(Math.min(incomingHeight, 620));
         } else {
-          setIframeHeight(incomingHeight);
+          setIframeHeight(Math.min(incomingHeight, 2400));
         }
 
         if (dropdownOpen !== undefined) {
