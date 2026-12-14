@@ -38,8 +38,13 @@ const slimHotelListPayload = (hotels) => {
                 }
             } catch (_) { }
         }
+        const safeThumbnail =
+            typeof h.thumbnail === 'string' && !h.thumbnail.startsWith('data:image/') && h.thumbnail.length < 1500
+                ? h.thumbnail
+                : (parsedImgs[0] || null);
         return {
             ...h,
+            thumbnail: safeThumbnail,
             images: JSON.stringify(parsedImgs),
         };
     });
