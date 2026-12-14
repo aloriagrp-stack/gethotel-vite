@@ -449,22 +449,22 @@ export default function AdminTourOnboardingAI() {
     };
 
     return (
-        <div className="flex-1 overflow-y-auto no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[#09090b] text-neutral-100 p-6 space-y-8 font-sans">
+        <div className="flex-1 overflow-y-auto no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-transparent text-slate-900 p-1 sm:p-2 space-y-5 font-sans">
             {/* Header Banner */}
-            <div className="p-6 rounded-2xl bg-neutral-900/40 border border-neutral-800/80   flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="p-6 rounded-2xl bg-white border border-slate-200/90   flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                        <span className="p-1.5 bg-emerald-950/80 border border-emerald-700/50 rounded-lg text-emerald-400">
+                        <span className="p-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-600">
                             <Sparkles className="w-5 h-5 animate-pulse" />
                         </span>
-                        <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2">
+                        <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                             AI Tour Onboarding Copilot
                         </h2>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-900/60 text-emerald-300 border border-emerald-700/40 uppercase tracking-widest">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-widest">
                             Live Database Connected
                         </span>
                     </div>
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-slate-500">
                         Generate complete luxury & budget Indian tour packages instantly via AI prompts, raw itineraries, or direct JSON.
                     </p>
                 </div>
@@ -474,7 +474,7 @@ export default function AdminTourOnboardingAI() {
                         href="/packages"
                         target="_blank"
                         rel="noreferrer"
-                        className="px-4 py-2 bg-[#161616] hover:bg-[#202020] border border-[#2a2a2a] text-neutral-300 hover:text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                        className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 hover:text-slate-900 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
                     >
                         <span>View Live Tours Page</span>
                         <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
@@ -484,26 +484,26 @@ export default function AdminTourOnboardingAI() {
 
             {/* Notification Toast */}
             {toastMessage && (
-                <div className="p-4 bg-emerald-950/90 text-emerald-200 border border-emerald-700/60 rounded-xl text-xs font-bold flex items-center justify-between gap-3 shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
+                <div className="p-4 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold flex items-center justify-between gap-3 shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
                     <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                         <span>{toastMessage}</span>
                     </div>
-                    <a href="/packages" target="_blank" rel="noreferrer" className="underline text-emerald-300 hover:text-white text-[11px] shrink-0 font-extrabold">
+                    <a href="/packages" target="_blank" rel="noreferrer" className="underline text-emerald-700 hover:text-slate-900 text-[11px] shrink-0 font-extrabold">
                         Check /packages ↗
                     </a>
                 </div>
             )}
 
             {/* Mode Toggle Bar */}
-            <div className="flex items-center justify-between gap-4 border-b border-neutral-800/80 pb-4">
-                <div className="flex items-center gap-2 bg-neutral-900/40 p-1.5 rounded-xl border border-[#1f1f1f]">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200/90 pb-4">
+                <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200">
                     <button
                         onClick={() => setMode("ai")}
                         className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                             mode === "ai"
-                                ? "bg-white text-black shadow-md"
-                                : "text-neutral-400 hover:text-white"
+                                ? "bg-slate-900 text-white shadow-xs"
+                                : "text-slate-500 hover:text-slate-900"
                         }`}
                     >
                         <Sparkles className="w-4 h-4 text-emerald-500" />
@@ -514,8 +514,8 @@ export default function AdminTourOnboardingAI() {
                         onClick={() => setMode("json")}
                         className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                             mode === "json"
-                                ? "bg-white text-black shadow-md"
-                                : "text-neutral-400 hover:text-white"
+                                ? "bg-slate-900 text-white shadow-xs"
+                                : "text-slate-500 hover:text-slate-900"
                         }`}
                     >
                         <FileCode className="w-4 h-4 text-blue-500" />
@@ -527,9 +527,9 @@ export default function AdminTourOnboardingAI() {
                     <div className="flex items-center gap-2">
                         <button
                             onClick={handleCopyTemplate}
-                            className="px-3 py-2 bg-[#141414] hover:bg-[#202020] border border-[#2a2a2a] text-neutral-300 hover:text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
+                            className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 hover:text-slate-900 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
                         >
-                            {copiedTemplate ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-neutral-400" />}
+                            {copiedTemplate ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
                             <span>{copiedTemplate ? "Copied!" : "Copy JSON Template"}</span>
                         </button>
                     </div>
@@ -538,11 +538,11 @@ export default function AdminTourOnboardingAI() {
 
             {/* MODE 1: AI PROMPT GENERATOR */}
             {mode === "ai" && (
-                <div className="space-y-4 bg-neutral-900/40 p-6 rounded-2xl border border-neutral-800/80">
+                <div className="space-y-4 bg-white p-6 rounded-2xl border border-slate-200/90">
                     <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold uppercase tracking-wider text-neutral-300 flex items-center gap-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                             <span>Describe Tour, Itinerary or Travel Circuit:</span>
-                            <span className="text-[10px] text-neutral-500 lowercase font-normal">(Hindi, English, or rough notes accepted)</span>
+                            <span className="text-[10px] text-slate-400 lowercase font-normal">(Hindi, English, or rough notes accepted)</span>
                         </label>
                     </div>
 
@@ -553,13 +553,13 @@ export default function AdminTourOnboardingAI() {
                             placeholder="e.g. Create 3 luxury packages for Rajasthan: Jaipur heritage 3 days, Udaipur lake view 4 days, and Jaisalmer desert safari. Include 4-star stays, daily breakfast, and private cab. Price around ₹18000 to ₹35000."
                             rows={4}
                             disabled={isGenerating}
-                            className="w-full bg-[#141414] border border-[#262626] rounded-xl p-4 text-xs font-medium text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500 transition-colors resize-y leading-relaxed font-mono disabled:opacity-50"
+                            className="w-full bg-white border border-slate-300 rounded-xl p-4 text-xs font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 transition-colors resize-y leading-relaxed font-mono disabled:opacity-50"
                         />
                     </div>
 
                     {/* Quick Preset Buttons */}
                     <div className="space-y-2">
-                        <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                             ⚡ Quick 1-Click Tour Presets:
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -568,7 +568,7 @@ export default function AdminTourOnboardingAI() {
                                     key={idx}
                                     onClick={() => setPromptText(p.prompt)}
                                     disabled={isGenerating}
-                                    className="px-3 py-1.5 bg-[#141414] hover:bg-[#1f1f1f] border border-[#262626] hover:border-emerald-700/60 text-neutral-300 hover:text-white rounded-lg text-xs font-semibold transition-all cursor-pointer text-left"
+                                    className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 hover:border-emerald-700/60 text-slate-700 hover:text-slate-900 rounded-lg text-xs font-semibold transition-all cursor-pointer text-left"
                                 >
                                     {p.label}
                                 </button>
@@ -578,7 +578,7 @@ export default function AdminTourOnboardingAI() {
 
                     {/* Generate Action Button */}
                     <div className="pt-2 flex items-center justify-between">
-                        <div className="text-xs text-neutral-400 font-medium">
+                        <div className="text-xs text-slate-500 font-medium">
                             {isGenerating && (
                                 <span className="text-emerald-400 flex items-center gap-2 font-bold animate-pulse">
                                     <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
@@ -610,9 +610,9 @@ export default function AdminTourOnboardingAI() {
 
             {/* MODE 2: DIRECT JSON IMPORTER */}
             {mode === "json" && (
-                <div className="space-y-4 bg-neutral-900/40 p-6 rounded-2xl border border-neutral-800/80">
+                <div className="space-y-4 bg-white p-6 rounded-2xl border border-slate-200/90">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <label className="text-xs font-bold uppercase tracking-wider text-neutral-300">
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
                             Paste Tour Packages JSON Array:
                         </label>
                         <div className="flex items-center gap-2">
@@ -625,9 +625,9 @@ export default function AdminTourOnboardingAI() {
                             />
                             <button
                                 onClick={() => fileInputRef.current?.click()}
-                                className="px-3 py-1.5 bg-[#141414] hover:bg-[#202020] border border-[#2a2a2a] text-neutral-300 hover:text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
+                                className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 hover:text-slate-900 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
                             >
-                                <Upload className="w-3.5 h-3.5 text-neutral-400" />
+                                <Upload className="w-3.5 h-3.5 text-slate-500" />
                                 <span>Upload .json File</span>
                             </button>
                         </div>
@@ -638,7 +638,7 @@ export default function AdminTourOnboardingAI() {
                         onChange={(e) => setJsonInput(e.target.value)}
                         placeholder={`[\n  {\n    "title": "Classic Golden Triangle Tour",\n    "destination": "Delhi • Agra • Jaipur",\n    "duration": "6 Days / 5 Nights",\n    "price": 18999,\n    "originalPrice": 24999,\n    "badge": "Bestseller"\n  }\n]`}
                         rows={10}
-                        className="w-full bg-[#141414] border border-[#262626] rounded-xl p-4 text-xs font-mono text-emerald-400 placeholder-neutral-600 focus:outline-none focus:border-blue-500 transition-colors resize-y leading-relaxed"
+                        className="w-full bg-white border border-slate-300 rounded-xl p-4 text-xs font-mono text-emerald-400 placeholder-neutral-600 focus:outline-none focus:border-blue-500 transition-colors resize-y leading-relaxed"
                     />
 
                     <div className="flex justify-end gap-3 pt-2">
@@ -657,13 +657,13 @@ export default function AdminTourOnboardingAI() {
             {/* GENERATED TOURS REVIEW & LIVE PUBLISH SECTION */}
             {generatedTours.length > 0 && (
                 <div className="space-y-6 pt-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800/80 pb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/90 pb-4">
                         <div className="flex items-center gap-3">
                             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                            <h3 className="text-base font-black text-white uppercase tracking-tight">
+                            <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
                                 Ready To Publish ({generatedTours.length} Package{generatedTours.length > 1 ? "s" : ""})
                             </h3>
-                            <span className="text-xs text-neutral-400 font-semibold">
+                            <span className="text-xs text-slate-500 font-semibold">
                                 Edit details below or publish directly to the live database
                             </span>
                         </div>
@@ -701,13 +701,13 @@ export default function AdminTourOnboardingAI() {
                             return (
                                 <div
                                     key={tour.id || index}
-                                    className="bg-neutral-900/40 border border-neutral-800/80 rounded-2xl overflow-hidden shadow-lg transition-all hover:border-[#2a2a2a]"
+                                    className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-lg transition-all hover:border-slate-300"
                                 >
                                     {/* Card Top Preview Bar */}
-                                    <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#111111]/60">
+                                    <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/60">
                                         <div className="flex items-start gap-4">
                                             {/* Thumbnail */}
-                                            <div className="w-24 h-20 rounded-xl overflow-hidden bg-neutral-900 border border-[#222] shrink-0 relative group">
+                                            <div className="w-24 h-20 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 relative group">
                                                 {tour.image ? (
                                                     <img
                                                         src={tour.image}
@@ -729,12 +729,12 @@ export default function AdminTourOnboardingAI() {
                                                     <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-950 text-emerald-400 border border-emerald-800/40">
                                                         {tour.badge || "Bestseller"}
                                                     </span>
-                                                    <span className="text-xs text-neutral-400 flex items-center gap-1">
-                                                        <Clock className="w-3.5 h-3.5 text-neutral-500" />
+                                                    <span className="text-xs text-slate-500 flex items-center gap-1">
+                                                        <Clock className="w-3.5 h-3.5 text-slate-400" />
                                                         {tour.duration}
                                                     </span>
-                                                    <span className="text-xs text-neutral-400 flex items-center gap-1">
-                                                        <MapPin className="w-3.5 h-3.5 text-neutral-500" />
+                                                    <span className="text-xs text-slate-500 flex items-center gap-1">
+                                                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
                                                         {tour.destination}
                                                     </span>
                                                 </div>
@@ -749,12 +749,12 @@ export default function AdminTourOnboardingAI() {
                                                         ₹{currentPrice.toLocaleString()}
                                                     </span>
                                                     {origPrice > currentPrice && (
-                                                        <span className="text-neutral-500 line-through text-xs font-semibold">
+                                                        <span className="text-slate-400 line-through text-xs font-semibold">
                                                             ₹{origPrice.toLocaleString()}
                                                         </span>
                                                     )}
                                                     {tour.discountPercent && (
-                                                        <span className="px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 font-extrabold text-[10px] border border-emerald-800/50">
+                                                        <span className="px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-700 font-extrabold text-[10px] border border-emerald-800/50">
                                                             {tour.discountPercent}
                                                         </span>
                                                     )}
@@ -771,7 +771,7 @@ export default function AdminTourOnboardingAI() {
                                         <div className="flex items-center gap-2 shrink-0">
                                             <button
                                                 onClick={() => setExpandedCardId(isExpanded ? null : tour.id)}
-                                                className="px-3.5 py-2 bg-[#161616] hover:bg-[#202020] border border-[#262626] text-neutral-300 hover:text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                                                className="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 hover:text-slate-900 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                                             >
                                                 <span>{isExpanded ? "Collapse" : "Edit / Inspect"}</span>
                                                 {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -784,8 +784,8 @@ export default function AdminTourOnboardingAI() {
                                                     pubStatus === "saved"
                                                         ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
                                                         : pubStatus === "saving"
-                                                        ? "bg-neutral-800 text-neutral-400 opacity-60"
-                                                        : "bg-white hover:bg-neutral-200 text-black shadow-md"
+                                                        ? "bg-slate-200 text-slate-500 opacity-60"
+                                                        : "bg-slate-900 hover:bg-slate-800 text-white shadow-md"
                                                 }`}
                                             >
                                                 {pubStatus === "saving" ? (
@@ -816,57 +816,57 @@ export default function AdminTourOnboardingAI() {
                                                 animate={{ height: "auto", opacity: 1 }}
                                                 exit={{ height: 0, opacity: 0 }}
                                                 transition={{ duration: 0.2 }}
-                                                className="border-t border-[#1a1a1a] p-6 space-y-6 bg-[#0a0a0a]"
+                                                className="border-t border-slate-200 p-6 space-y-6 bg-slate-50"
                                             >
                                                 {/* Core Details Grid */}
                                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                                     <div>
-                                                        <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                             Tour Title
                                                         </label>
                                                         <input
                                                             type="text"
                                                             value={tour.title}
                                                             onChange={(e) => updateTourField(tour.id, "title", e.target.value)}
-                                                            className="w-full bg-[#141414] border border-[#262626] rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+                                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
                                                         />
                                                     </div>
 
                                                     <div>
-                                                        <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                             Destination Route (e.g. Delhi • Agra)
                                                         </label>
                                                         <input
                                                             type="text"
                                                             value={tour.destination}
                                                             onChange={(e) => updateTourField(tour.id, "destination", e.target.value)}
-                                                            className="w-full bg-[#141414] border border-[#262626] rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+                                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
                                                         />
                                                     </div>
 
                                                     <div>
-                                                        <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                             Duration (Days / Nights)
                                                         </label>
                                                         <input
                                                             type="text"
                                                             value={tour.duration}
                                                             onChange={(e) => updateTourField(tour.id, "duration", e.target.value)}
-                                                            className="w-full bg-[#141414] border border-[#262626] rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+                                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
                                                         />
                                                     </div>
                                                 </div>
 
                                                 {/* ─── 2-WAY REACTIVE PRICING & DISCOUNT CALCULATOR SECTION ─── */}
-                                                <div className="p-4 bg-[#111111] border border-[#222222] rounded-2xl space-y-3">
+                                                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
                                                     <div className="flex items-center justify-between">
                                                         <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
                                                             <Percent className="w-3.5 h-3.5" />
                                                             <span>Smart 2-Way Pricing & Discount Calculator</span>
                                                         </span>
                                                         {origPrice > 0 && currentPrice > 0 && (
-                                                            <span className="text-xs font-bold text-neutral-300">
-                                                                Formula: <span className="line-through text-neutral-500">₹{origPrice.toLocaleString()}</span> ➔ <span className="text-emerald-400 font-extrabold">₹{currentPrice.toLocaleString()}</span> {tour.discountPercent ? `(${tour.discountPercent})` : ""}
+                                                            <span className="text-xs font-bold text-slate-700">
+                                                                Formula: <span className="line-through text-slate-400">₹{origPrice.toLocaleString()}</span> ➔ <span className="text-emerald-400 font-extrabold">₹{currentPrice.toLocaleString()}</span> {tour.discountPercent ? `(${tour.discountPercent})` : ""}
                                                             </span>
                                                         )}
                                                     </div>
@@ -874,7 +874,7 @@ export default function AdminTourOnboardingAI() {
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                                         {/* 1. Original Rack Price */}
                                                         <div>
-                                                            <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                                 Original Rack Price (₹)
                                                             </label>
                                                             <input
@@ -882,14 +882,14 @@ export default function AdminTourOnboardingAI() {
                                                                 value={tour.originalPrice || ""}
                                                                 placeholder="e.g. 10000"
                                                                 onChange={(e) => handleOriginalPriceChange(tour.id, e.target.value)}
-                                                                className="w-full bg-[#161616] border border-[#2c2c2c] rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-500"
+                                                                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
                                                             />
-                                                            <span className="text-[9px] text-neutral-500 mt-1 block">Crossed-out original price</span>
+                                                            <span className="text-[9px] text-slate-400 mt-1 block">Crossed-out original price</span>
                                                         </div>
 
                                                         {/* 2. Discount % Input */}
                                                         <div>
-                                                            <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                                 Discount (%)
                                                             </label>
                                                             <div className="relative">
@@ -900,11 +900,11 @@ export default function AdminTourOnboardingAI() {
                                                                     value={discountNum || ""}
                                                                     placeholder="e.g. 50"
                                                                     onChange={(e) => handleDiscountChange(tour.id, e.target.value)}
-                                                                    className="w-full bg-[#161616] border border-[#2c2c2c] rounded-xl pl-3 pr-8 py-2 text-xs font-bold text-amber-400 focus:outline-none focus:border-amber-500"
+                                                                    className="w-full bg-white border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-xs font-bold text-amber-400 focus:outline-none focus:border-amber-500"
                                                                 />
                                                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-400">%</span>
                                                             </div>
-                                                            <span className="text-[9px] text-neutral-500 mt-1 block">Auto-calculates selling price</span>
+                                                            <span className="text-[9px] text-slate-400 mt-1 block">Auto-calculates selling price</span>
                                                         </div>
 
                                                         {/* 3. Final Starting Price */}
@@ -917,29 +917,29 @@ export default function AdminTourOnboardingAI() {
                                                                 value={tour.price || ""}
                                                                 placeholder="e.g. 5000"
                                                                 onChange={(e) => handleStartingPriceChange(tour.id, e.target.value)}
-                                                                className="w-full bg-[#161616] border border-emerald-800/60 rounded-xl px-3 py-2 text-xs font-black text-emerald-400 focus:outline-none focus:border-emerald-400"
+                                                                className="w-full bg-white border border-emerald-800/60 rounded-xl px-3 py-2 text-xs font-black text-emerald-400 focus:outline-none focus:border-emerald-400"
                                                             />
                                                             <span className="text-[9px] text-emerald-500 mt-1 block">Final price shown to guest</span>
                                                         </div>
 
                                                         {/* 4. Badge */}
                                                         <div>
-                                                            <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                                 Badge Tag
                                                             </label>
                                                             <input
                                                                 type="text"
                                                                 value={tour.badge}
                                                                 onChange={(e) => updateTourField(tour.id, "badge", e.target.value)}
-                                                                className="w-full bg-[#161616] border border-[#2c2c2c] rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+                                                                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
                                                             />
-                                                            <span className="text-[9px] text-neutral-500 mt-1 block">Bestseller, Trending, etc.</span>
+                                                            <span className="text-[9px] text-slate-400 mt-1 block">Bestseller, Trending, etc.</span>
                                                         </div>
                                                     </div>
 
                                                     {/* Quick 1-Click Discount Chips */}
                                                     <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                                                        <span className="text-[10px] text-neutral-400 font-semibold mr-1">Quick Discount:</span>
+                                                        <span className="text-[10px] text-slate-500 font-semibold mr-1">Quick Discount:</span>
                                                         {QUICK_DISCOUNT_PERCENTAGES.map((pct) => (
                                                             <button
                                                                 key={pct}
@@ -948,7 +948,7 @@ export default function AdminTourOnboardingAI() {
                                                                 className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer ${
                                                                     discountNum === pct
                                                                         ? "bg-amber-400 text-black shadow-sm font-black"
-                                                                        : "bg-[#1c1c1c] text-neutral-300 hover:bg-[#252525] hover:text-white border border-[#2a2a2a]"
+                                                                        : "bg-slate-100 text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-300"
                                                                 }`}
                                                             >
                                                                 {pct}%
@@ -960,32 +960,32 @@ export default function AdminTourOnboardingAI() {
                                                 {/* Stay & Transport */}
                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                     <div>
-                                                        <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                             Included Stays (Hotels / Resort / Camp)
                                                         </label>
                                                         <input
                                                             type="text"
                                                             value={tour.includedStay || ""}
                                                             onChange={(e) => updateTourField(tour.id, "includedStay", e.target.value)}
-                                                            className="w-full bg-[#141414] border border-[#262626] rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-emerald-500"
+                                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
                                                         />
                                                     </div>
 
                                                     <div>
-                                                        <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                             Transport Specification
                                                         </label>
                                                         <input
                                                             type="text"
                                                             value={tour.transport || ""}
                                                             onChange={(e) => updateTourField(tour.id, "transport", e.target.value)}
-                                                            className="w-full bg-[#141414] border border-[#262626] rounded-xl px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-emerald-500"
+                                                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
                                                         />
                                                     </div>
                                                 </div>
 
                                                 {/* ─── LOCAL PHOTO UPLOAD & GALLERY DROP ZONE ────────────────── */}
-                                                <div className="space-y-4 p-4 bg-[#111111] border border-[#222222] rounded-2xl">
+                                                <div className="space-y-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                                                     {/* 1. Main Cover Photo */}
                                                     <div className="space-y-2">
                                                         <div className="flex items-center justify-between">
@@ -997,7 +997,7 @@ export default function AdminTourOnboardingAI() {
 
                                                         <div className="flex flex-col sm:flex-row items-start gap-4">
                                                             {/* Cover Preview */}
-                                                            <div className="w-36 h-24 rounded-xl overflow-hidden bg-neutral-900 border border-[#262626] shrink-0 relative group shadow-sm">
+                                                            <div className="w-36 h-24 rounded-xl overflow-hidden bg-slate-100 border border-slate-300 shrink-0 relative group shadow-sm">
                                                                 {tour.image ? (
                                                                     <img
                                                                         src={tour.image}
@@ -1033,7 +1033,7 @@ export default function AdminTourOnboardingAI() {
                                                                         const file = e.dataTransfer.files?.[0];
                                                                         if (file) handleCoverPhotoUpload(tour.id, file);
                                                                     }}
-                                                                    className="border-2 border-dashed border-[#2d2d2d] hover:border-emerald-600/80 bg-[#161616] hover:bg-[#1a1a1a] p-4 rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-all"
+                                                                    className="border-2 border-dashed border-slate-300 hover:border-emerald-600/80 bg-white hover:bg-slate-100 p-4 rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-all"
                                                                     onClick={() => coverFileInputRefs.current[tour.id]?.click()}
                                                                 >
                                                                     <input
@@ -1049,10 +1049,10 @@ export default function AdminTourOnboardingAI() {
                                                                     <div className="flex items-center gap-2.5">
                                                                         <Upload className="w-4 h-4 text-emerald-400" />
                                                                         <div>
-                                                                            <span className="text-xs text-neutral-200 font-bold block">
+                                                                            <span className="text-xs text-slate-800 font-bold block">
                                                                                 Click to Select Cover Photo or Drag & Drop File Here
                                                                             </span>
-                                                                            <span className="text-[10px] text-neutral-500 font-medium">
+                                                                            <span className="text-[10px] text-slate-400 font-medium">
                                                                                 Choose local image file from your device (JPEG, PNG, WebP)
                                                                             </span>
                                                                         </div>
@@ -1066,7 +1066,7 @@ export default function AdminTourOnboardingAI() {
                                                     </div>
 
                                                     {/* 2. Tour Gallery Photos (Multiple) */}
-                                                    <div className="space-y-2 pt-2 border-t border-neutral-800/80">
+                                                    <div className="space-y-2 pt-2 border-t border-slate-200/90">
                                                         <div className="flex items-center justify-between">
                                                             <label className="text-[10px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                                                                 <ImageIcon className="w-3.5 h-3.5 text-blue-400" />
@@ -1083,7 +1083,7 @@ export default function AdminTourOnboardingAI() {
                                                                     handleGalleryPhotosUpload(tour.id, e.dataTransfer.files);
                                                                 }
                                                             }}
-                                                            className="border-2 border-dashed border-[#2d2d2d] hover:border-blue-600/80 bg-[#161616] hover:bg-[#1a1a1a] p-4 rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-all"
+                                                            className="border-2 border-dashed border-slate-300 hover:border-blue-600/80 bg-white hover:bg-slate-100 p-4 rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-all"
                                                             onClick={() => galleryFileInputRefs.current[tour.id]?.click()}
                                                         >
                                                             <input
@@ -1101,10 +1101,10 @@ export default function AdminTourOnboardingAI() {
                                                             <div className="flex items-center gap-2.5">
                                                                 <Upload className="w-4 h-4 text-blue-400" />
                                                                 <div>
-                                                                    <span className="text-xs text-neutral-200 font-bold block">
+                                                                    <span className="text-xs text-slate-800 font-bold block">
                                                                         Drop Multiple Photos Here or Click to Select from Local Files
                                                                     </span>
-                                                                    <span className="text-[10px] text-neutral-500 font-medium">
+                                                                    <span className="text-[10px] text-slate-400 font-medium">
                                                                         Select multiple local photos from your computer
                                                                     </span>
                                                                 </div>
@@ -1120,7 +1120,7 @@ export default function AdminTourOnboardingAI() {
                                                                 {tour.gallery.map((photoUrl: string, photoIdx: number) => (
                                                                     <div
                                                                         key={photoIdx}
-                                                                        className="w-20 h-16 rounded-xl overflow-hidden bg-neutral-900 border border-[#2c2c2c] shrink-0 relative group shadow-sm"
+                                                                        className="w-20 h-16 rounded-xl overflow-hidden bg-slate-100 border border-slate-300 shrink-0 relative group shadow-sm"
                                                                     >
                                                                         <img
                                                                             src={photoUrl}
@@ -1144,21 +1144,21 @@ export default function AdminTourOnboardingAI() {
 
                                                 {/* Overview */}
                                                 <div>
-                                                    <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1 block">
+                                                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">
                                                         Overview & Story
                                                     </label>
                                                     <textarea
                                                         value={tour.overview || ""}
                                                         onChange={(e) => updateTourField(tour.id, "overview", e.target.value)}
                                                         rows={3}
-                                                        className="w-full bg-[#141414] border border-[#262626] rounded-xl p-3 text-xs font-medium text-white focus:outline-none focus:border-emerald-500 resize-y leading-relaxed"
+                                                        className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500 resize-y leading-relaxed"
                                                     />
                                                 </div>
 
                                                 {/* Day-by-Day Itinerary Accordion / List */}
                                                 <div className="space-y-3">
                                                     <div className="flex items-center justify-between">
-                                                        <label className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
+                                                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
                                                             Day-by-Day Itinerary ({Array.isArray(tour.itinerary) ? tour.itinerary.length : 0} Days)
                                                         </label>
                                                         <button
@@ -1168,7 +1168,7 @@ export default function AdminTourOnboardingAI() {
                                                                 current.push({ day: `Day ${dayNum}`, title: `Day ${dayNum} Sightseeing`, desc: "Detailed day itinerary..." });
                                                                 updateTourField(tour.id, "itinerary", current);
                                                             }}
-                                                            className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 cursor-pointer"
+                                                            className="text-[11px] font-bold text-emerald-400 hover:text-emerald-700 flex items-center gap-1 cursor-pointer"
                                                         >
                                                             <Plus className="w-3 h-3" /> Add Day
                                                         </button>
@@ -1176,7 +1176,7 @@ export default function AdminTourOnboardingAI() {
 
                                                     <div className="space-y-2">
                                                         {(Array.isArray(tour.itinerary) ? tour.itinerary : []).map((item: any, dayIdx: number) => (
-                                                            <div key={dayIdx} className="bg-[#141414] border border-[#222] p-3 rounded-xl space-y-2">
+                                                            <div key={dayIdx} className="bg-white border border-slate-200 p-3 rounded-xl space-y-2">
                                                                 <div className="flex items-center gap-2">
                                                                     <input
                                                                         type="text"
@@ -1186,7 +1186,7 @@ export default function AdminTourOnboardingAI() {
                                                                             updated[dayIdx].day = e.target.value;
                                                                             updateTourField(tour.id, "itinerary", updated);
                                                                         }}
-                                                                        className="w-24 bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg px-2 py-1 text-xs font-bold text-emerald-400"
+                                                                        className="w-24 bg-slate-100 border border-[#2e2e2e] rounded-lg px-2 py-1 text-xs font-bold text-emerald-400"
                                                                     />
                                                                     <input
                                                                         type="text"
@@ -1197,14 +1197,14 @@ export default function AdminTourOnboardingAI() {
                                                                             updated[dayIdx].title = e.target.value;
                                                                             updateTourField(tour.id, "itinerary", updated);
                                                                         }}
-                                                                        className="flex-1 bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg px-2 py-1 text-xs font-semibold text-white"
+                                                                        className="flex-1 bg-slate-100 border border-[#2e2e2e] rounded-lg px-2 py-1 text-xs font-semibold text-white"
                                                                     />
                                                                     <button
                                                                         onClick={() => {
                                                                             const updated = tour.itinerary.filter((_: any, i: number) => i !== dayIdx);
                                                                             updateTourField(tour.id, "itinerary", updated);
                                                                         }}
-                                                                        className="p-1 hover:text-rose-400 text-neutral-500 cursor-pointer"
+                                                                        className="p-1 hover:text-rose-400 text-slate-400 cursor-pointer"
                                                                     >
                                                                         <Trash2 className="w-3.5 h-3.5" />
                                                                     </button>
@@ -1218,7 +1218,7 @@ export default function AdminTourOnboardingAI() {
                                                                         updateTourField(tour.id, "itinerary", updated);
                                                                     }}
                                                                     rows={2}
-                                                                    className="w-full bg-[#181818] border border-[#262626] rounded-lg p-2 text-xs text-neutral-300 resize-none"
+                                                                    className="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-700 resize-none"
                                                                 />
                                                             </div>
                                                         ))}
@@ -1235,7 +1235,7 @@ export default function AdminTourOnboardingAI() {
                                                             value={Array.isArray(tour.inclusions) ? tour.inclusions.join("\n") : (tour.inclusions || "")}
                                                             onChange={(e) => updateTourField(tour.id, "inclusions", e.target.value.split("\n").filter(Boolean))}
                                                             rows={4}
-                                                            className="w-full bg-[#141414] border border-[#262626] rounded-xl p-3 text-xs text-neutral-200 resize-y leading-relaxed font-mono"
+                                                            className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs text-slate-800 resize-y leading-relaxed font-mono"
                                                         />
                                                     </div>
 
@@ -1247,7 +1247,7 @@ export default function AdminTourOnboardingAI() {
                                                             value={Array.isArray(tour.exclusions) ? tour.exclusions.join("\n") : (tour.exclusions || "")}
                                                             onChange={(e) => updateTourField(tour.id, "exclusions", e.target.value.split("\n").filter(Boolean))}
                                                             rows={4}
-                                                            className="w-full bg-[#141414] border border-[#262626] rounded-xl p-3 text-xs text-neutral-200 resize-y leading-relaxed font-mono"
+                                                            className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs text-slate-800 resize-y leading-relaxed font-mono"
                                                         />
                                                     </div>
                                                 </div>
