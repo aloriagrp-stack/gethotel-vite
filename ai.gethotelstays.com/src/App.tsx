@@ -1481,7 +1481,7 @@ export default function App() {
           {showProfileMenu && (
             <div
               className={`absolute z-50 w-56 rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl animate-fade-in ${
-                isSidebarOpen ? "bottom-full left-0 mb-2.5" : "bottom-0 left-full ml-5"
+                isSidebarOpen ? "bottom-full left-0 mb-3" : "bottom-0 left-full ml-8"
               } ${
                 theme === 'dark'
                   ? "bg-[#16161a]/95 border-[#2e2e34] text-slate-200"
