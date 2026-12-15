@@ -8,6 +8,7 @@ const prisma = require('../../config/db');
 const { parseTravelQuery } = require('./travelQueryParser');
 const convoIndexer = require('./convoDatasetIndexer');
 const dynamicSynthesizer = require('./dynamicSynthesizer');
+const { generateIndiaTourPackage } = require('./indiaTourPlanner');
 const logger = require('./logger');
 
 class TravelBrain {
@@ -120,7 +121,7 @@ class TravelBrain {
         // 9. Check Policy FAQ (Local ID, Couple Friendly, Timings, Cancellation)
         if (parsed.intent === 'POLICY_FAQ') {
             const matchedFaq = convoIndexer.findBestMatch(query);
-            if (matchedFaq && matchedFaq.reply) {
+            if (matchedFaq && matchedFaq.reply && matchedFaq.score >= 8) {
                 return {
                     reply: matchedFaq.reply,
                     hotels: dbHotels,
@@ -129,22 +130,74 @@ class TravelBrain {
             }
         }
 
-        // 10. Check Dataset Indexer for general travel knowledge (Weather, Trekking, Solo Safety)
-        const matchedConvo = convoIndexer.findBestMatch(query);
-        if (matchedConvo && matchedConvo.reply && (matchedConvo.score >= 5 || matchedConvo.patterns)) {
-            logger.info('TravelBrain', 'Served via In-House ConvoIndexer', { score: matchedConvo.score, category: matchedConvo.category });
+        // 10. Itinerary & Trip Planning (In-House IndiaTourPlanner — Zero External API)
+        const isItineraryRequest = /\b(itinerary|trip\s+plan|tour\s+plan|travel\s+plan|day[\s-]by[\s-]day|schedule|bana\s+do|ghoomna|ghoomne)\b/i.test(qLower)
+            || /\b\d+\s*(?:days?|din|nights?|raat)\b/i.test(qLower);
+
+        if (isItineraryRequest) {
+            const daysMatch = qLower.match(/\b(\d+)\s*(?:days?|din)\b/i);
+            const durationDays = daysMatch ? Math.max(1, Math.min(10, parseInt(daysMatch[1], 10))) : 3;
+            const destination = parsed.city || memory?.destination || 'Delhi';
+            const targetBudget = parsed.budget?.max || 30000;
+
+            try {
+                const pkg = await generateIndiaTourPackage({
+                    destination,
+                    durationDays,
+                    travelerCount: 2,
+                    vibe: 'Balanced',
+                    budget: targetBudget
+                });
+
+                const dayLines = (pkg.days || []).slice(0, durationDays).map((d) => {
+                    const m = d.morning?.[0]?.activity || 'Local sightseeing';
+                    const a = d.afternoon?.[0]?.activity || 'Local cuisine & market walk';
+                    const e = d.evening?.[0]?.activity || 'Evening leisure';
+                    return `**${d.day_label || `Day ${d.day}`} — ${d.title || destination}:** Morning: ${m} | Afternoon: ${a} | Evening: ${e}`;
+                }).join('\n');
+
+                let hotelNote = '';
+                if (dbHotels && dbHotels.length > 0) {
+                    const best = dbHotels[0];
+                    hotelNote = `\n\n🏨 **Recommended Stay in ${best.city || destination}:** **${best.name}** starting at **₹${Number(best.pricePerNight || 1499).toLocaleString()}/night** (check the hotel cards below to view rooms & book with just 12% deposit!).`;
+                }
+
+                const reply = `Zaroor! Maine aapke liye **${durationDays}-Day ${destination} Itinerary** plan kar di hai:\n\n${dayLines}\n\n💰 **Estimated Trip Budget (2 Guests):** ₹${(pkg.bundledTotalPrice || targetBudget).toLocaleString()} (Stay + Transfers + Sightseeing)${hotelNote}\n\nAgar aapko isme kuch change karna ho ya hotel book karna ho toh batayein! 😊`;
+
+                return {
+                    reply,
+                    hotels: dbHotels,
+                    itinerary: pkg,
+                    responseType: 'itinerary_plan'
+                };
+            } catch (itErr) {
+                logger.warn('TravelBrain', 'Itinerary generation failed', { error: itErr.message });
+            }
+        }
+
+        // 11. Booking Intent (Guide user cleanly into booking flow instead of generic FAQ)
+        const isBookingRequest = parsed.intent === 'BOOKING_INTENT'
+            || /\b(book\s+karna|book\s+kar|reserve|confirm\s+booking|book\s+this|book\s+now|booking\s+karni)\b/i.test(qLower);
+
+        if (isBookingRequest) {
+            const targetHotel = (dbHotels && dbHotels.length > 0) ? dbHotels[0] : null;
+            if (targetHotel) {
+                const rate = Number(targetHotel.pricePerNight || 1499).toLocaleString();
+                const reply = `Bilkul! Main aapki **${targetHotel.name}** (${targetHotel.city || 'India'}, starting **₹${rate}/night**) ki booking abhi kar deta hu. 🏨\n\nBooking confirm karne ke liye bas ye details share kar dein:\n1. **Check-in & Check-out date** (ya hourly stay chahiye toh 3h/6h/12h slot)\n2. **Number of guests**\n3. **Full Name & Mobile Number**\n\nJaise hi aap ye batayenge, main **12% deposit** (ya Pay at Hotel) ke sath instant booking ready kar dunga! ✨`;
+                return {
+                    reply,
+                    hotels: dbHotels,
+                    responseType: 'booking_guidance'
+                };
+            }
             return {
-                reply: dynamicSynthesizer.generateTravelAdvice({
-                    question: matchedConvo.query || query,
-                    answer: matchedConvo.reply,
-                    category: matchedConvo.category
-                }),
-                hotels: dbHotels,
-                responseType: matchedConvo.responseType || 'travel_faq'
+                reply: `Zaroor! Main aapki hotel booking abhi kar deta hu. 😊\nBas mujhe **city/area** (jaise Delhi, Paharganj, Mahipalpur, Jaipur), **check-in/check-out dates**, aur **budget** bata dein — main turant best verified hotels dikha ke booking confirm kar dunga!`,
+                hotels: [],
+                responseType: 'booking_guidance'
             };
         }
 
-        // 6. Hotel & Room Search
+        // 12. Hotel & Room Search (Run BEFORE generic ConvoIndexer!)
         let hotelsToReturn = dbHotels || [];
 
         // If no hotels were passed in, query Prisma directly
@@ -194,7 +247,7 @@ class TravelBrain {
             }
         }
 
-        // Build Natural Prose Reply only if we have high-confidence hotel matches
+        // Build Natural Prose Reply when we have hotel matches
         if (hotelsToReturn.length > 0) {
             const top = hotelsToReturn[0];
             const locName = parsed.area || parsed.city || top.city || "Delhi";
@@ -213,7 +266,22 @@ class TravelBrain {
             };
         }
 
-        // 7. General fallback if query is purely conversational
+        // 13. Dataset Indexer ONLY for high-confidence general travel knowledge (threshold >= 12)
+        const matchedConvo = convoIndexer.findBestMatch(query);
+        if (matchedConvo && matchedConvo.reply && matchedConvo.score >= 12) {
+            logger.info('TravelBrain', 'Served via In-House ConvoIndexer', { score: matchedConvo.score, category: matchedConvo.category });
+            return {
+                reply: dynamicSynthesizer.generateTravelAdvice({
+                    question: matchedConvo.query || query,
+                    answer: matchedConvo.reply,
+                    category: matchedConvo.category
+                }),
+                hotels: dbHotels,
+                responseType: matchedConvo.responseType || 'travel_faq'
+            };
+        }
+
+        // 14. General polite fallback if query is purely conversational
         return {
             reply: dynamicSynthesizer.generateFallback(query),
             hotels: [],

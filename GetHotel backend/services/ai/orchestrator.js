@@ -278,15 +278,17 @@ async function processUserMessage({ messages = [], userId = null, conversationId
         logger.warn('Orchestrator', 'TravelBrain execution error', { error: e.message });
     }
 
-    // In-House Travel Specialist Intelligence (SI) Engine (10,000 Q&A conversations)
+    // In-House Travel Specialist Intelligence (SI) Engine (opt-in only to avoid latency when Python engine is off)
     let siResult = null;
-    try {
-        siResult = await pythonEngineClient.querySI({
-            query: userQuery,
-            history: normalizedMessages
-        });
-    } catch (siErr) {
-        logger.warn('Orchestrator', 'Python SI Engine query failed', { error: siErr.message });
+    if (process.env.PYTHON_ENGINE_ENABLED === 'true') {
+        try {
+            siResult = await pythonEngineClient.querySI({
+                query: userQuery,
+                history: normalizedMessages
+            });
+        } catch (siErr) {
+            logger.warn('Orchestrator', 'Python SI Engine query failed', { error: siErr.message });
+        }
     }
 
     let rawReply = brainResult?.reply || null;
