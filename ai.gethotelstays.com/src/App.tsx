@@ -1545,11 +1545,11 @@ export default function App() {
           )}
           {/* Minimal Welcome Screen */}
           {messages.length === 0 && (
-            <div className="max-w-3xl mx-auto min-h-[45vh] flex items-center justify-center px-4 pb-24 select-none">
+            <div className="max-w-3xl mx-auto pt-[22vh] md:pt-[24vh] flex items-center justify-center px-4 select-none">
               <h1
                 className={`text-2xl sm:text-3xl md:text-4xl font-bold text-center tracking-tight leading-snug transition-all duration-700 ease-out ${
                   input.length > 0
-                    ? "opacity-0 -translate-y-3 scale-95 pointer-events-none"
+                    ? "opacity-0 -translate-y-4 scale-95 pointer-events-none"
                     : "opacity-100 translate-y-0 scale-100"
                 } ${theme === 'dark' ? "text-slate-100" : "text-slate-900"}`}
               >
@@ -1707,17 +1707,27 @@ export default function App() {
         </div>
 
         {/* Absolute Floating Bottom Overlay Composer Bar */}
-        <footer className="absolute bottom-0 left-0 right-0 w-full bg-transparent px-4 pb-4 pt-2 select-none z-30 pointer-events-none">
+        <footer
+          className={`absolute left-0 right-0 w-full bg-transparent px-4 pb-4 pt-2 select-none z-30 pointer-events-none transition-all duration-700 ease-out ${
+            messages.length === 0 && input.length === 0
+              ? "bottom-[34vh] md:bottom-[36vh]"
+              : "bottom-0"
+          }`}
+        >
           {/* Bottom Progressive Blur & Fade (strongest at bottom, tapering softly up to top of typing bar) */}
           <div
-            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[116px] -z-10 backdrop-blur-md [mask-image:linear-gradient(to_top,black_25%,rgba(0,0,0,0.45)_65%,transparent_100%)] ${
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[116px] -z-10 backdrop-blur-md [mask-image:linear-gradient(to_top,black_25%,rgba(0,0,0,0.45)_65%,transparent_100%)] transition-opacity duration-500 ${
+              messages.length === 0 && input.length === 0 ? "opacity-0" : "opacity-100"
+            } ${
               theme === 'dark'
                 ? "bg-gradient-to-t from-[#09090b]/95 via-[#09090b]/55 to-transparent"
                 : "bg-gradient-to-t from-[#eef2f8]/95 via-[#eef2f8]/55 to-transparent"
             }`}
           />
           <div
-            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[68px] -z-10 backdrop-blur-2xl [mask-image:linear-gradient(to_top,black_55%,transparent_100%)] ${
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[68px] -z-10 backdrop-blur-2xl [mask-image:linear-gradient(to_top,black_55%,transparent_100%)] transition-opacity duration-500 ${
+              messages.length === 0 && input.length === 0 ? "opacity-0" : "opacity-100"
+            } ${
               theme === 'dark'
                 ? "bg-gradient-to-t from-[#09090b] via-[#09090b]/85 to-transparent"
                 : "bg-gradient-to-t from-[#eef2f8] via-[#eef2f8]/85 to-transparent"
