@@ -1708,12 +1708,19 @@ export default function App() {
 
         {/* Absolute Floating Bottom Overlay Composer Bar */}
         <footer className="absolute bottom-0 left-0 right-0 w-full bg-transparent px-4 pb-4 pt-2 select-none z-30 pointer-events-none">
-          {/* Bottom Half-Height & Side-to-Side Progressive Blur/Fade Backdrop */}
+          {/* Bottom Progressive Blur & Fade (strongest at bottom, tapering softly up to top of typing bar) */}
           <div
-            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[72px] -z-10 backdrop-blur-xl [mask-image:linear-gradient(to_top,black_55%,transparent)] ${
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[116px] -z-10 backdrop-blur-md [mask-image:linear-gradient(to_top,black_25%,rgba(0,0,0,0.45)_65%,transparent_100%)] ${
               theme === 'dark'
-                ? "bg-gradient-to-t from-[#09090b] via-[#09090b]/80 to-transparent"
-                : "bg-gradient-to-t from-[#eef2f8] via-[#eef2f8]/80 to-transparent"
+                ? "bg-gradient-to-t from-[#09090b]/95 via-[#09090b]/55 to-transparent"
+                : "bg-gradient-to-t from-[#eef2f8]/95 via-[#eef2f8]/55 to-transparent"
+            }`}
+          />
+          <div
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[68px] -z-10 backdrop-blur-2xl [mask-image:linear-gradient(to_top,black_55%,transparent_100%)] ${
+              theme === 'dark'
+                ? "bg-gradient-to-t from-[#09090b] via-[#09090b]/85 to-transparent"
+                : "bg-gradient-to-t from-[#eef2f8] via-[#eef2f8]/85 to-transparent"
             }`}
           />
           <div className={`mx-auto pointer-events-auto transition-all duration-500 ease-in-out ${
