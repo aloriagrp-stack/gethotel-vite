@@ -197,6 +197,56 @@ interface ConversationListItem {
   displayTitle?: string;
 }
 
+const generateSmartChatTitle = (rawText: string): string => {
+  const text = (rawText || "").trim();
+  if (!text) return "New Travel Chat";
+  const lower = text.toLowerCase();
+
+  const cities = [
+    "New Delhi", "Delhi", "Jaipur", "Udaipur", "Goa", "Manali", "Shimla",
+    "Mumbai", "Kerala", "Munnar", "Alleppey", "Kashmir", "Srinagar", "Agra",
+    "Rishikesh", "Jodhpur", "Jaisalmer", "Paharganj", "Mahipalpur", "Aerocity",
+    "Karol Bagh", "Connaught Place", "South Delhi", "Gurugram", "Noida"
+  ];
+  const matchedCity = cities.find((c) => lower.includes(c.toLowerCase()));
+
+  let topic = "Hotels";
+  if (/\b(itinerary|trip\s+plan|tour\s+plan|days?\s+trip|schedule|ghoomna)\b/i.test(lower)) {
+    topic = "Trip Itinerary";
+  } else if (/\b(book\s+karna|book\s+this|book\s+now|reserve|booking)\b/i.test(lower)) {
+    topic = "Hotel Booking";
+  } else if (/\b(couple|romantic|unmarried|honeymoon)\b/i.test(lower)) {
+    topic = "Couple Stays";
+  } else if (/\b(hourly|3\s*hour|6\s*hour|12\s*hour|short\s*stay)\b/i.test(lower)) {
+    topic = "Hourly Stays";
+  } else if (/\b(haveli|heritage|palace|fort)\b/i.test(lower)) {
+    topic = "Heritage Stays";
+  } else if (/\b(beach|resort|pool|villa)\b/i.test(lower)) {
+    topic = "Beach Resorts";
+  } else if (/\b(business|corporate|airport|transit)\b/i.test(lower)) {
+    topic = "Business Stays";
+  } else if (/\b(budget|cheap|under|sasta)\b/i.test(lower)) {
+    topic = "Budget Hotels";
+  } else if (/\b(luxury|5\s*star|premium)\b/i.test(lower)) {
+    topic = "Luxury Stays";
+  } else if (/\b(package|tour)\b/i.test(lower)) {
+    topic = "Tour Packages";
+  }
+
+  if (matchedCity) {
+    return `${matchedCity} ${topic}`;
+  }
+
+  // Fallback: clean first few meaningful words (strip filler)
+  const cleaned = text
+    .replace(/^(hi|hello|hey|please|can you|show me|find me|recommend|suggest|i want to|mujhe|batao)\s+/i, "")
+    .replace(/[?!.]+$/, "")
+    .trim();
+  const words = cleaned.split(/\s+/).slice(0, 4).join(" ");
+  if (!words) return "Travel Inquiry";
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 export default function App() {
   const [user, setUser] = useState<any>(null);
   const [loadingUser, setLoadingUser] = useState(true);
@@ -669,7 +719,7 @@ export default function App() {
     // 1. Create a DB Conversation if this is turn 1 (Supports logged-in & guest users!)
     if (!targetConversationId) {
       try {
-        const titleSnippet = q.length > 40 ? q.slice(0, 40) + "..." : q;
+        const titleSnippet = generateSmartChatTitle(q);
         const convRes = await conversationApi.create(titleSnippet);
         if (convRes.success && convRes.conversation?.id) {
           targetConversationId = convRes.conversation.id;
@@ -1363,7 +1413,6 @@ export default function App() {
                 Recent Chats
               </div>
               {conversationList.map((c, idx) => {
-                const sessionNum = c.chatNumber || (conversationList.length - idx);
                 return (
                   <button
                     key={c.id}
@@ -1371,19 +1420,12 @@ export default function App() {
                     className={`
                       w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition-colors text-left group cursor-pointer
                       ${(activeConversationId === c.id || urlConversationId === c.id) 
-                        ? (theme === 'dark' ? "bg-brand-500/20 text-brand-300 border border-brand-500/40 font-bold" : "bg-[#d3e3fd] text-[#041e49] font-bold") 
+                        ? (theme === 'dark' ? "bg-brand-500/20 text-brand-300 border border-brand-500/40 font-semibold" : "bg-[#d3e3fd] text-[#041e49] font-semibold") 
                         : (theme === 'dark' ? "text-slate-400 hover:bg-[#1e1e22]/50" : "text-slate-600 hover:bg-slate-200/60")
                       }
                     `}
                     title={c.title}
                   >
-                    <div className={`px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
-                      (activeConversationId === c.id || urlConversationId === c.id)
-                        ? (theme === 'dark' ? "bg-brand-500/40 text-brand-200" : "bg-[#041e49]/15 text-[#041e49]")
-                        : (theme === 'dark' ? "bg-white/10 text-slate-400" : "bg-slate-200/70 text-slate-600")
-                    }`}>
-                      #{sessionNum}
-                    </div>
                     <span className="truncate flex-1 font-medium">{c.displayTitle || c.title}</span>
                     <span 
                       onClick={(e) => handleDeleteSession(e, c.id)}
@@ -1476,6 +1518,16 @@ export default function App() {
           onScroll={handleScroll}
           className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative no-scrollbar px-4"
         >
+          {/* Top Progressive Blur & Fade Mask */}
+          {messages.length > 0 && (
+            <div
+              className={`pointer-events-none sticky top-0 left-0 right-0 h-16 -mb-16 -mx-4 z-20 backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_35%,transparent)] ${
+                theme === 'dark'
+                  ? "bg-gradient-to-b from-[#09090b] via-[#09090b]/75 to-transparent"
+                  : "bg-gradient-to-b from-[#f4f7fb] via-[#f4f7fb]/75 to-transparent"
+              }`}
+            />
+          )}
           {/* Floating Scroll To Bottom Button */}
           {showScrollToBottom && (
             <button
@@ -1552,18 +1604,6 @@ export default function App() {
                   {/* AI Assistant Bubble */}
                   {msg.sender === "ai" && (
                     <div className="w-full py-2 animate-fade-in">
-                      {/* AI Concierge Header Badge */}
-                      <div className="flex items-center gap-2 mb-2.5 select-none">
-                        <div className="w-6 h-6 rounded-lg bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-xs">
-                          <Sparkles className="w-3.5 h-3.5 text-white" />
-                        </div>
-                        <span className={`text-[13px] font-bold tracking-tight ${theme === 'dark' ? "text-slate-200" : "text-slate-900"}`}>
-                          ChatGHS Concierge
-                        </span>
-                        <span className="text-[9px] font-black px-1.5 py-0.5 rounded-sm bg-brand-500/10 text-brand-500 uppercase tracking-widest">
-                          AI
-                        </span>
-                      </div>
 
                       {(msg.text && msg.text.trim().length > 0) || (isTyping && index === messages.length - 1) ? (
                         <>
@@ -1668,6 +1708,14 @@ export default function App() {
 
         {/* Absolute Floating Bottom Overlay Composer Bar */}
         <footer className="absolute bottom-0 left-0 right-0 w-full bg-transparent px-4 pb-4 pt-2 select-none z-30 pointer-events-none">
+          {/* Bottom Half-Height & Side-to-Side Progressive Blur/Fade Backdrop */}
+          <div
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[72px] -z-10 backdrop-blur-xl [mask-image:linear-gradient(to_top,black_55%,transparent)] ${
+              theme === 'dark'
+                ? "bg-gradient-to-t from-[#09090b] via-[#09090b]/80 to-transparent"
+                : "bg-gradient-to-t from-[#eef2f8] via-[#eef2f8]/80 to-transparent"
+            }`}
+          />
           <div className={`mx-auto pointer-events-auto transition-all duration-500 ease-in-out ${
             messages.length === 0 ? "max-w-2xl" : "max-w-3xl"
           }`}>
