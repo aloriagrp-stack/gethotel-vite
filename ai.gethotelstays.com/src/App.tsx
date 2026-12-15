@@ -1491,54 +1491,18 @@ export default function App() {
               <ArrowUp className="w-4 h-4 rotate-180 shrink-0" />
             </button>
           )}
-          {/* Welcome Screen: Rich Hero & Destination Starter Cards */}
+          {/* Minimal Welcome Screen */}
           {messages.length === 0 && (
-            <div className="max-w-3xl mx-auto pt-6 md:pt-14 pb-36 px-2 flex flex-col items-center animate-fade-in select-none">
-              {/* Luxury Brand Badge */}
-              <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border backdrop-blur-md mb-4 shadow-xs transition-colors ${
-                theme === 'dark'
-                  ? "bg-brand-500/15 border-brand-500/30 text-brand-300"
-                  : "bg-blue-50 border-blue-200 text-brand-600"
-              }`}>
-                <Sparkles className="w-3.5 h-3.5 text-brand-400" />
-                <span>ChatGHS AI Travel Concierge</span>
-              </div>
-
-              {/* Primary Heading */}
-              <h1 className={`text-3xl md:text-5xl font-extrabold text-center tracking-tight leading-tight ${
-                theme === 'dark' ? "text-slate-100" : "text-slate-900"
-              }`}>
+            <div className="max-w-3xl mx-auto min-h-[45vh] flex items-center justify-center px-4 pb-24 select-none">
+              <h1
+                className={`text-2xl sm:text-3xl md:text-4xl font-bold text-center tracking-tight leading-snug transition-all duration-700 ease-out ${
+                  input.length > 0
+                    ? "opacity-0 -translate-y-3 scale-95 pointer-events-none"
+                    : "opacity-100 translate-y-0 scale-100"
+                } ${theme === 'dark' ? "text-slate-100" : "text-slate-900"}`}
+              >
                 Where would you like to escape to?
               </h1>
-              <p className={`text-sm md:text-base text-center mt-2.5 max-w-xl ${
-                theme === 'dark' ? "text-slate-400" : "text-slate-600"
-              }`}>
-                Instant live hotel inventory, verified reviews, handpicked luxury havelis, and bespoke itineraries.
-              </p>
-
-              {/* Quick Travel Mood Pills */}
-              <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
-                {[
-                  { label: "🌴 Beach Stays", prompt: "Find best beachfront luxury resorts in Goa near Baga and Calangute" },
-                  { label: "🏔️ Mountain Escapes", prompt: "Cozy valley-view boutique stays in Manali with free breakfast" },
-                  { label: "🏰 Royal Havelis", prompt: "Heritage palace havelis in Jaipur and Udaipur under ₹5,000" },
-                  { label: "💖 Couple Getaways", prompt: "Romantic couple-friendly luxury resort in Udaipur with lake view" },
-                  { label: "💼 Aerocity Business", prompt: "Top rated business hotels near Delhi Aerocity with airport shuttle" }
-                ].map((pill, pIdx) => (
-                  <button
-                    key={pIdx}
-                    type="button"
-                    onClick={() => handleSend(pill.prompt)}
-                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-200 cursor-pointer shadow-xs active:scale-95 ${
-                      theme === 'dark'
-                        ? "bg-[#18181c]/90 border-[#2e2e34] text-slate-300 hover:bg-[#25252d] hover:border-brand-500/50 hover:text-white"
-                        : "bg-white/90 border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-brand-400 hover:text-brand-600"
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                ))}
-              </div>
             </div>
           )}
 
