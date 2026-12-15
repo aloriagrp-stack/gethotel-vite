@@ -296,6 +296,25 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showProfileMenu) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setShowProfileMenu(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowProfileMenu(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [showProfileMenu]);
   const [composerAttachment, setComposerAttachment] = useState<HotelAttachment | null>(null);
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
   const [previewState, setPreviewState] = useState<{ images: string[]; activeIndex: number } | null>(null);
@@ -1443,9 +1462,12 @@ export default function App() {
         </div>
 
         {/* Bottom Profile Menu */}
-        <div className={`relative pt-3 border-t shrink-0 space-y-1 ${
-          theme === 'dark' ? "border-[#1e1e24]" : "border-slate-200/60"
-        }`}>
+        <div
+          ref={profileMenuRef}
+          className={`relative pt-3 border-t shrink-0 space-y-1 ${
+            theme === 'dark' ? "border-[#1e1e24]" : "border-slate-200/60"
+          }`}
+        >
           {isSidebarOpen && conversationList.length > 0 && (
             <button 
               onClick={handleClearAllHistory}
@@ -1459,7 +1481,7 @@ export default function App() {
           {showProfileMenu && (
             <div
               className={`absolute z-50 w-56 rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl animate-fade-in ${
-                isSidebarOpen ? "bottom-full left-0 mb-2" : "bottom-0 left-full ml-2"
+                isSidebarOpen ? "bottom-full left-0 mb-2.5" : "bottom-0 left-full ml-5"
               } ${
                 theme === 'dark'
                   ? "bg-[#16161a]/95 border-[#2e2e34] text-slate-200"
@@ -1531,8 +1553,8 @@ export default function App() {
 
           <button
             onClick={() => setShowProfileMenu(prev => !prev)}
-            className={`flex items-center gap-2.5 w-full rounded-xl transition-colors cursor-pointer ${
-              isSidebarOpen ? "px-2.5 py-2" : "h-10 justify-center mx-auto"
+            className={`flex items-center transition-colors cursor-pointer ${
+              isSidebarOpen ? "gap-2.5 w-full rounded-full px-2.5 py-2" : "w-10 h-10 rounded-full justify-center mx-auto"
             } ${
               theme === 'dark'
                 ? "text-slate-200 hover:bg-[#1e1e24]"
