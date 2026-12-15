@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, memo, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Plus, Settings, HelpCircle, Menu, Trash2, Calendar, User, Mail, CreditCard, Check, X, ArrowRight, Loader, ChevronLeft, ChevronRight, ArrowUp, Mic, MicOff, Sparkles } from "lucide-react";
+import { Plus, Settings, HelpCircle, Menu, Trash2, Calendar, User, Mail, CreditCard, Check, X, ArrowRight, Loader, ChevronLeft, ChevronRight, ChevronUp, ArrowUp, Mic, MicOff, Sparkles, LogOut } from "lucide-react";
 import { aiApi, authApi, bookingApi, paymentApi, conversationApi } from "./lib/api";
 import { auth, googleProvider } from "./lib/firebase";
 import { signInWithPopup } from "firebase/auth";
@@ -295,6 +295,7 @@ export default function App() {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [composerAttachment, setComposerAttachment] = useState<HotelAttachment | null>(null);
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
   const [previewState, setPreviewState] = useState<{ images: string[]; activeIndex: number } | null>(null);
@@ -1441,32 +1442,117 @@ export default function App() {
           )}
         </div>
 
-        {/* Bottom menu links */}
-        <div className={`pt-4 border-t shrink-0 space-y-1 ${
+        {/* Bottom Profile Menu */}
+        <div className={`relative pt-3 border-t shrink-0 space-y-1 ${
           theme === 'dark' ? "border-[#1e1e24]" : "border-slate-200/60"
         }`}>
           {isSidebarOpen && conversationList.length > 0 && (
             <button 
               onClick={handleClearAllHistory}
-              className="flex items-center gap-3 w-full rounded-xl text-red-500 hover:bg-red-50/20 px-3 py-2.5 text-xs transition-colors cursor-pointer"
+              className="flex items-center gap-3 w-full rounded-xl text-red-500 hover:bg-red-50/10 px-3 py-2 text-xs transition-colors cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
               <span>Clear History</span>
             </button>
           )}
-          <button 
-            onClick={() => setShowSettingsModal(true)}
-            className={`flex items-center gap-3 w-full rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer ${isSidebarOpen ? "px-3 py-2.5 text-xs" : "h-10 justify-center mx-auto"}`}
+
+          {showProfileMenu && (
+            <div
+              className={`absolute z-50 w-56 rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl animate-fade-in ${
+                isSidebarOpen ? "bottom-full left-0 mb-2" : "bottom-0 left-full ml-2"
+              } ${
+                theme === 'dark'
+                  ? "bg-[#16161a]/95 border-[#2e2e34] text-slate-200"
+                  : "bg-white/95 border-slate-200 text-slate-800"
+              }`}
+            >
+              <div className={`px-3 py-2 border-b mb-1 ${theme === 'dark' ? "border-white/10" : "border-slate-100"}`}>
+                <p className="text-xs font-bold truncate">{user ? (user.name || user.firstName || "Account") : "Guest Session"}</p>
+                <p className="text-[11px] text-slate-400 truncate">{user ? user.email : "Not signed in"}</p>
+              </div>
+
+              <button
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  setShowSettingsModal(true);
+                }}
+                className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                  theme === 'dark' ? "hover:bg-white/10 text-slate-200" : "hover:bg-slate-100 text-slate-700"
+                }`}
+              >
+                <Settings className="w-4 h-4 text-slate-400" />
+                <span>Settings</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  setShowHelpModal(true);
+                }}
+                className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                  theme === 'dark' ? "hover:bg-white/10 text-slate-200" : "hover:bg-slate-100 text-slate-700"
+                }`}
+              >
+                <HelpCircle className="w-4 h-4 text-slate-400" />
+                <span>Help &amp; Activity</span>
+              </button>
+
+              {user ? (
+                <button
+                  onClick={() => {
+                    localStorage.removeItem('token');
+                    sessionStorage.removeItem('token');
+                    setUser(null);
+                    setShowProfileMenu(false);
+                  }}
+                  className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-semibold text-red-500 transition-colors cursor-pointer mt-0.5 ${
+                    theme === 'dark' ? "hover:bg-red-500/10" : "hover:bg-red-50"
+                  }`}
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Log out</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setShowProfileMenu(false);
+                    setShowLoginModal(true);
+                  }}
+                  className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-semibold text-brand-500 transition-colors cursor-pointer mt-0.5 ${
+                    theme === 'dark' ? "hover:bg-white/10" : "hover:bg-slate-100"
+                  }`}
+                >
+                  <User className="w-4 h-4" />
+                  <span>Sign In</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          <button
+            onClick={() => setShowProfileMenu(prev => !prev)}
+            className={`flex items-center gap-2.5 w-full rounded-xl transition-colors cursor-pointer ${
+              isSidebarOpen ? "px-2.5 py-2" : "h-10 justify-center mx-auto"
+            } ${
+              theme === 'dark'
+                ? "text-slate-200 hover:bg-[#1e1e24]"
+                : "text-slate-700 hover:bg-slate-200/60"
+            }`}
+            title="Profile"
           >
-            <Settings className="w-4 h-4" />
-            {isSidebarOpen && <span>Settings</span>}
-          </button>
-          <button 
-            onClick={() => setShowHelpModal(true)}
-            className={`flex items-center gap-3 w-full rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer ${isSidebarOpen ? "px-3 py-2.5 text-xs" : "h-10 justify-center mx-auto"}`}
-          >
-            <HelpCircle className="w-4 h-4" />
-            {isSidebarOpen && <span>Help & Activity</span>}
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+              theme === 'dark' ? "bg-white/15 text-white" : "bg-slate-900 text-white"
+            }`}>
+              {user ? (user.firstName || user.name || user.email || "G").charAt(0).toUpperCase() : <User className="w-3.5 h-3.5" />}
+            </div>
+            {isSidebarOpen && (
+              <>
+                <span className="text-xs font-semibold truncate flex-1 text-left">
+                  {user ? (user.name || user.firstName || user.email) : "Profile"}
+                </span>
+                <ChevronUp className={`w-3.5 h-3.5 text-slate-400 transition-transform ${showProfileMenu ? "rotate-180" : ""}`} />
+              </>
+            )}
           </button>
         </div>
       </aside>
@@ -1488,16 +1574,7 @@ export default function App() {
           </div>
           
           <div className="flex items-center gap-2.5">
-            {user ? (
-              <div 
-                title={user.name || user.email}
-                className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border text-slate-700 font-black text-[13px] uppercase shadow-sm select-none cursor-help hover:scale-105 transition-all ${
-                  theme === 'dark' ? "bg-white/70 border-[#2e2e34] text-slate-800 hover:bg-white/85" : "bg-white/50 border-white/80 text-slate-700 hover:bg-white/75"
-                }`}
-              >
-                {(user.firstName || user.name || user.email || "G").charAt(0).toUpperCase()}
-              </div>
-            ) : (
+            {!user && (
               <button
                 onClick={() => setShowLoginModal(true)}
                 className={`text-[11px] font-bold border rounded-full px-3.5 py-1.5 transition-all shadow-sm cursor-pointer hover:scale-[1.02] active:scale-[0.98] ${
