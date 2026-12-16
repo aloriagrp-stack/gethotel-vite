@@ -123,7 +123,7 @@ exports.syncConversations = async (req, res) => {
  */
 exports.getConversation = async (req, res) => {
     try {
-        const userId = req.user.id;
+        const userId = req.user ? req.user.id : null;
         const conversationId = req.params.id;
 
         const conversation = await prisma.ai_conversation.findUnique({
@@ -198,7 +198,7 @@ exports.getConversation = async (req, res) => {
  */
 exports.updateConversation = async (req, res) => {
     try {
-        const userId = req.user.id;
+        const userId = req.user ? req.user.id : null;
         const conversationId = req.params.id;
         const { title, archived } = req.body;
 
@@ -239,7 +239,7 @@ exports.updateConversation = async (req, res) => {
  */
 exports.deleteConversation = async (req, res) => {
     try {
-        const userId = req.user.id;
+        const userId = req.user ? req.user.id : null;
         const conversationId = req.params.id;
 
         const conversation = await prisma.ai_conversation.findUnique({
@@ -274,7 +274,7 @@ exports.deleteConversation = async (req, res) => {
  */
 exports.saveMessage = async (req, res) => {
     try {
-        const userId = req.user.id;
+        const userId = req.user ? req.user.id : null;
         const conversationId = req.params.id;
         const { role, content, metadata } = req.body;
 

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, memo, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { Plus, Settings, HelpCircle, Menu, Trash2, Calendar, User, Mail, CreditCard, Check, X, ArrowRight, Loader, ChevronLeft, ChevronRight, ChevronUp, ArrowUp, Mic, MicOff, Sparkles, LogOut } from "lucide-react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { Plus, Settings, HelpCircle, Menu, Trash2, Calendar, User, Mail, CreditCard, Check, X, ArrowRight, Loader, ChevronLeft, ChevronRight, ChevronUp, ArrowUp, Mic, MicOff, LogOut } from "lucide-react";
 import { aiApi, authApi, bookingApi, paymentApi, conversationApi } from "./lib/api";
 import { auth, googleProvider } from "./lib/firebase";
 import { signInWithPopup } from "firebase/auth";
@@ -15,8 +15,8 @@ import TourPackageCard from "./components/TourPackageCard";
 import InChatBookingDrawer from "./components/InChatBookingDrawer";
 import HotelDetailsDrawer from "./components/HotelDetailsDrawer";
 import BookingConfirmationCard, { type BookingConfirmationDetails } from "./components/BookingConfirmationCard";
-import SuggestedReplies from "./components/SuggestedReplies";
 import { SEOManager } from "./components/SEOManager";
+import SettingsPage, { type SettingsSection, type BubbleColor } from "./components/SettingsPage";
 
 // Dynamic Apple Emoji CDN Parser
 const emojiRegex = /[\u{1F300}-\u{1F9FF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{1F900}-\u{1F9FF}\u{1F300}-\u{1F5FF}\u{1F900}-\u{1F9FF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{1F900}-\u{1F9FF}\u{1F300}-\u{1F5FF}\u{1F900}-\u{1F9FF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{1F900}-\u{1F9FF}]/gu;
@@ -187,6 +187,7 @@ interface Message {
   tourPackage?: any;
   cards?: any[];
   bookingConfirmation?: BookingConfirmationDetails;
+  bubbleColor?: BubbleColor;
 }
 
 interface ConversationListItem {
@@ -296,6 +297,38 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [bubbleColor, setBubbleColor] = useState<BubbleColor>(() => {
+    const saved = localStorage.getItem("chatghs_bubble_color") as BubbleColor | null;
+    return saved || "default";
+  });
+  const handleChangeBubbleColor = useCallback((color: BubbleColor) => {
+    setBubbleColor(color);
+    localStorage.setItem("chatghs_bubble_color", color);
+  }, []);
+  const [archivedIds, setArchivedIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("gethotel_archived_chat_ids") || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  const handleArchiveChat = useCallback((id: string) => {
+    setArchivedIds((prev) => {
+      const next = prev.includes(id) ? prev : [...prev, id];
+      localStorage.setItem("gethotel_archived_chat_ids", JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const handleUnarchiveChat = useCallback((id: string) => {
+    setArchivedIds((prev) => {
+      const next = prev.filter((x) => x !== id);
+      localStorage.setItem("gethotel_archived_chat_ids", JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -336,8 +369,19 @@ export default function App() {
   // React Router
   const { conversationId: urlConversationId } = useParams<{ conversationId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isSettingsRoute = location.pathname.startsWith('/settings');
 
   const [conversationList, setConversationList] = useState<ConversationListItem[]>([]);
+
+  const handleArchiveAll = useCallback(() => {
+    setArchivedIds((prev) => {
+      const allIds = conversationList.map((c) => c.id);
+      const next = Array.from(new Set([...prev, ...allIds]));
+      localStorage.setItem("gethotel_archived_chat_ids", JSON.stringify(next));
+      return next;
+    });
+  }, [conversationList]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(urlConversationId || null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isTyping, setIsTyping] = useState(false);
@@ -491,6 +535,15 @@ export default function App() {
     fetchList();
   }, [user]);
 
+  /* Persist active chat messages locally for instant recent-chat navigation */
+  useEffect(() => {
+    if (activeConversationId && messages.length > 0) {
+      try {
+        localStorage.setItem(`chatghs_msgs_${activeConversationId}`, JSON.stringify(messages));
+      } catch { /* ignore quota */ }
+    }
+  }, [activeConversationId, messages]);
+
   /* Load conversation from URL on mount or URL change */
   useEffect(() => {
     if (!urlConversationId) {
@@ -499,6 +552,21 @@ export default function App() {
       return;
     }
     setActiveConversationId(urlConversationId);
+
+    let hasCached = false;
+    try {
+      const cachedRaw = localStorage.getItem(`chatghs_msgs_${urlConversationId}`);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed);
+          hasCached = true;
+        }
+      }
+    } catch { /* ignore */ }
+
+    if (urlConversationId.startsWith('local-')) return;
+
     conversationApi.get(urlConversationId)
       .then(res => {
         if (res.success && res.messages) {
@@ -507,6 +575,7 @@ export default function App() {
             sender: m.role as 'user' | 'ai',
             text: m.content,
             timestamp: new Date(m.createdAt).getTime(),
+            ...(m.metadata?.bubbleColor && { bubbleColor: m.metadata.bubbleColor }),
             ...(m.metadata?.responseType && { responseType: m.metadata.responseType }),
             ...(m.metadata?.hotels && { hotels: m.metadata.hotels }),
             ...(m.metadata?.flights && { flights: m.metadata.flights }),
@@ -519,7 +588,7 @@ export default function App() {
       })
       .catch(err => {
         console.warn('[Conversation] Load failed:', err.message);
-        if (err.status === 403 || err.status === 404) {
+        if (!hasCached && (err.status === 403 || err.status === 404)) {
           navigate('/', { replace: true });
         }
       });
@@ -731,6 +800,7 @@ export default function App() {
       sender: "user",
       text: q,
       timestamp: msgTimestamp,
+      bubbleColor,
       attachments: composerAttachment ? [composerAttachment] : undefined
     };
     
@@ -738,32 +808,33 @@ export default function App() {
 
     // 1. Create a DB Conversation if this is turn 1 (Supports logged-in & guest users!)
     if (!targetConversationId) {
+      const titleSnippet = generateSmartChatTitle(q);
       try {
-        const titleSnippet = generateSmartChatTitle(q);
         const convRes = await conversationApi.create(titleSnippet);
         if (convRes.success && convRes.conversation?.id) {
           targetConversationId = convRes.conversation.id;
-          setActiveConversationId(targetConversationId);
-          
-          const newConvItem = { id: targetConversationId!, title: titleSnippet, updatedAt: new Date().toISOString() };
-          setConversationList(prev => [newConvItem, ...prev.filter(c => c.id !== targetConversationId)]);
-          navigate(`/c/${targetConversationId}`, { replace: true });
-
-          // Always track conversation metadata & IDs in localStorage for instant sidebar restoration & auto-syncing
-          try {
-            const storedMeta = JSON.parse(localStorage.getItem('gethotel_guest_conversations_meta') || '[]');
-            const updatedMeta = [newConvItem, ...storedMeta.filter((c: any) => c.id !== targetConversationId)];
-            localStorage.setItem('gethotel_guest_conversations_meta', JSON.stringify(updatedMeta));
-
-            const guestIds = JSON.parse(localStorage.getItem('gethotel_guest_conversation_ids') || '[]');
-            if (!guestIds.includes(targetConversationId)) {
-              localStorage.setItem('gethotel_guest_conversation_ids', JSON.stringify([targetConversationId, ...guestIds]));
-            }
-          } catch { /* ignore */ }
         }
       } catch (convErr) {
         console.error('[Conversation] Creation failed:', convErr);
       }
+      if (!targetConversationId) {
+        targetConversationId = `local-${msgTimestamp}`;
+      }
+      setActiveConversationId(targetConversationId);
+      const newConvItem = { id: targetConversationId, title: titleSnippet, updatedAt: new Date().toISOString() };
+      setConversationList(prev => [newConvItem, ...prev.filter(c => c.id !== targetConversationId)]);
+      navigate(`/c/${targetConversationId}`, { replace: true });
+
+      try {
+        const storedMeta = JSON.parse(localStorage.getItem('gethotel_guest_conversations_meta') || '[]');
+        const updatedMeta = [newConvItem, ...storedMeta.filter((c: any) => c.id !== targetConversationId)];
+        localStorage.setItem('gethotel_guest_conversations_meta', JSON.stringify(updatedMeta));
+
+        const guestIds = JSON.parse(localStorage.getItem('gethotel_guest_conversation_ids') || '[]');
+        if (!guestIds.includes(targetConversationId)) {
+          localStorage.setItem('gethotel_guest_conversation_ids', JSON.stringify([targetConversationId, ...guestIds]));
+        }
+      } catch { /* ignore */ }
     }
 
     const sessionMessages = [...messages, userMsg];
@@ -1354,6 +1425,34 @@ export default function App() {
       />
       <SEOManager isPrivateChat={Boolean(activeConversationId)} />
       <OfflineBanner />
+      {/* ============ DEDICATED MINIMAL SETTINGS PAGE (/settings/*) ============ */}
+      {isSettingsRoute ? (
+        <SettingsPage
+          section={((location.pathname.split('/')[2] as SettingsSection) || 'account')}
+          onSelectSection={(sec) => navigate(`/settings/${sec}`)}
+          onBackToChat={() => navigate('/')}
+          theme={theme}
+          onChangeTheme={setTheme}
+          bubbleColor={bubbleColor}
+          onChangeBubbleColor={handleChangeBubbleColor}
+          user={user}
+          onOpenLogin={() => setShowLoginModal(true)}
+          onGoogleLogin={handleGoogleLogin}
+          onLogout={() => {
+            localStorage.removeItem('token');
+            sessionStorage.removeItem('token');
+            setUser(null);
+          }}
+          conversations={conversationList}
+          archivedIds={archivedIds}
+          onArchiveChat={handleArchiveChat}
+          onUnarchiveChat={handleUnarchiveChat}
+          onDeleteChat={(id) => setSessionToDelete(id)}
+          onArchiveAll={handleArchiveAll}
+          onClearAllHistory={handleClearAllHistory}
+        />
+      ) : (
+      <>
       {/* ============ SIDEBAR Drawer Overlay (Mobile) ============ */}
       {isSidebarOpen && (
         <div 
@@ -1432,7 +1531,7 @@ export default function App() {
               <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-2 select-none">
                 Recent Chats
               </div>
-              {conversationList.map((c, idx) => {
+              {conversationList.filter(c => !archivedIds.includes(c.id)).map((c) => {
                 return (
                   <button
                     key={c.id}
@@ -1496,7 +1595,7 @@ export default function App() {
               <button
                 onClick={() => {
                   setShowProfileMenu(false);
-                  setShowSettingsModal(true);
+                  navigate('/settings/account');
                 }}
                 className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
                   theme === 'dark' ? "hover:bg-white/10 text-slate-200" : "hover:bg-slate-100 text-slate-700"
@@ -1615,7 +1714,7 @@ export default function App() {
         <div 
           ref={scrollContainerRef}
           onScroll={handleScroll}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative no-scrollbar px-4"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative px-4 scroll-smooth overscroll-y-contain"
         >
           {/* Top Progressive Blur & Fade Mask */}
           {messages.length > 0 && (
@@ -1660,14 +1759,26 @@ export default function App() {
           </div>
 
           {messages.length > 0 && (
-            <div className="max-w-3xl mx-auto space-y-6 md:space-y-8 pt-4 pb-36">
+            <div className="max-w-3xl mx-auto space-y-6 md:space-y-8 pt-8 pb-44">
               {messages.map((msg, index) => (
                 <div key={msg.id} className="space-y-4">
                   {/* User Bubble */}
-                  {msg.sender === "user" && (
+                  {msg.sender === "user" && (() => {
+                    const msgColor = msg.bubbleColor || "default";
+                    return (
                     <div className="flex justify-end w-full">
                       <div className={`max-w-[80%] px-5 py-3.5 text-[16px] leading-[1.6] rounded-2xl rounded-tr-sm shadow-sm border transition-colors duration-300 animate-fade-in space-y-2 ${
-                        theme === 'dark'
+                        msgColor === "blue"
+                          ? "bg-blue-600 border-blue-500 text-white"
+                          : msgColor === "emerald"
+                          ? "bg-emerald-600 border-emerald-500 text-white"
+                          : msgColor === "purple"
+                          ? "bg-violet-600 border-violet-500 text-white"
+                          : msgColor === "amber"
+                          ? "bg-amber-600 border-amber-500 text-white"
+                          : msgColor === "rose"
+                          ? "bg-rose-600 border-rose-500 text-white"
+                          : theme === 'dark'
                           ? "bg-[#1f1f23] border-[#2d2d34] text-slate-100"
                           : "bg-slate-100 border-slate-200/50 text-slate-800"
                       }`}>
@@ -1700,7 +1811,8 @@ export default function App() {
                         ))}
                       </div>
                     </div>
-                  )}
+                    );
+                  })()}
 
                   {/* AI Assistant Bubble */}
                   {msg.sender === "ai" && (
@@ -1778,18 +1890,6 @@ export default function App() {
                             💳 Pay 12% Deposit Now
                           </button>
                         </div>
-                      )}
-
-                      {/* 6. Contextual Smart Suggested Follow-ups */}
-                      {index === messages.length - 1 && !isTyping && (
-                        <SuggestedReplies
-                          responseType={msg.responseType}
-                          hotels={msg.hotels}
-                          tourPackage={msg.tourPackage}
-                          flights={msg.flights}
-                          onSend={(text) => handleSend(text)}
-                          theme={theme}
-                        />
                       )}
 
                     </div>
@@ -2126,86 +2226,6 @@ export default function App() {
                   </button>
                 </div>
               )}
-            </div>
-          </div>
-        )}
-        {/* ============ LOGIN OVERLAY MODAL ============ */}
-        {showLoginModal && !user && (
-          <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-fade-in">
-            <div className={`w-full max-w-md border rounded-3xl p-8 shadow-premium select-none relative animate-slide-up text-center transition-colors duration-300 ${
-              theme === 'dark' 
-                ? "bg-[#0f0f12]/95 border-[#1e1e24] text-slate-100" 
-                : "bg-white/95 backdrop-blur-xl border-slate-200 text-slate-800"
-            }`}>
-              {/* Close Button */}
-              <button 
-                onClick={() => setShowLoginModal(false)}
-                className={`absolute top-4 right-4 p-1.5 rounded-full transition-colors cursor-pointer ${
-                  theme === 'dark' ? "hover:bg-slate-800 text-slate-400 hover:text-slate-200" : "hover:bg-slate-200/50 text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              {/* Header (No logo) */}
-              <div className="mb-6">
-                <h2 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-indigo-500 tracking-tight">
-                  ChatGHS
-                </h2>
-                <p className="text-xs font-semibold text-slate-400 mt-1.5 uppercase tracking-wider">
-                  Travel Expert Companion
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                {loginError && (
-                  <div className="p-3.5 bg-red-500/10 border border-red-500/30 rounded-2xl text-red-500 text-xs font-semibold text-left">
-                    ⚠️ {loginError}
-                  </div>
-                )}
-
-                <button
-                  onClick={handleGoogleLogin}
-                  disabled={isLoggingIn}
-                  className={`w-full py-4 border active:scale-98 text-sm font-extrabold rounded-2xl transition-all shadow-sm flex items-center justify-center gap-3 cursor-pointer ${
-                    theme === 'dark'
-                      ? "bg-[#16161b] border-[#27272e] hover:bg-[#1e1e26] text-white disabled:bg-slate-900"
-                      : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700 disabled:bg-slate-100"
-                  }`}
-                >
-                  {isLoggingIn ? (
-                    <Loader className="w-5 h-5 animate-spin text-brand-500" />
-                  ) : (
-                    <svg className="w-5 h-5" viewBox="0 0 24 24">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                    </svg>
-                  )}
-                  Sign In with Google
-                </button>
-              </div>
-
-              {/* Divider */}
-              <div className="relative my-6 select-none">
-                <div className="absolute inset-0 flex items-center">
-                  <span className={`w-full border-t ${theme === 'dark' ? "border-[#232329]" : "border-slate-200"}`} />
-                </div>
-              </div>
-
-              {/* Go back */}
-              <div className="text-center">
-                <a 
-                  href="https://gethotelstays.com"
-                  className={`text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
-                    theme === 'dark' ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-700"
-                  }`}
-                >
-                  Go to Main Website
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
-              </div>
             </div>
           </div>
         )}
@@ -2849,6 +2869,72 @@ export default function App() {
         />
 
       </div>
+      </>
+      )}
+
+      {/* ============ LOGIN OVERLAY MODAL (Minimal - works on all routes) ============ */}
+      {showLoginModal && !user && (
+        <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in">
+          <div className={`w-full max-w-sm border rounded-2xl p-6 shadow-xl select-none relative animate-slide-up text-center transition-colors duration-200 ${
+            theme === 'dark' 
+              ? "bg-[#111115] border-white/10 text-slate-100" 
+              : "bg-white border-slate-200 text-slate-900"
+          }`}>
+            <button 
+              onClick={() => setShowLoginModal(false)}
+              className={`absolute top-3.5 right-3.5 p-1.5 rounded-full transition-colors cursor-pointer ${
+                theme === 'dark' ? "hover:bg-white/10 text-slate-400 hover:text-slate-200" : "hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+              }`}
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <h2 className="text-base font-semibold tracking-tight mb-5">Sign in</h2>
+
+            <div className="space-y-3">
+              {loginError && (
+                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 text-xs font-medium text-left">
+                  {loginError}
+                </div>
+              )}
+
+              <button
+                onClick={handleGoogleLogin}
+                disabled={isLoggingIn}
+                className={`w-full py-3 border text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-2.5 cursor-pointer ${
+                  theme === 'dark'
+                    ? "bg-[#18181d] border-white/10 hover:bg-[#222229] text-white disabled:opacity-50"
+                    : "bg-white border-slate-200 hover:bg-slate-50 text-slate-800 disabled:opacity-50"
+                }`}
+              >
+                {isLoggingIn ? (
+                  <Loader className="w-4 h-4 animate-spin text-brand-500" />
+                ) : (
+                  <svg className="w-4 h-4" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                  </svg>
+                )}
+                Continue with Google
+              </button>
+            </div>
+
+            <div className="mt-4 pt-3.5 border-t border-slate-200/15 text-center">
+              <a 
+                href="https://gethotelstays.com"
+                className={`text-[11px] font-medium transition-colors inline-flex items-center gap-1 ${
+                  theme === 'dark' ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                Go to Main Website
+                <ArrowRight className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
     </ErrorBoundary>
   );

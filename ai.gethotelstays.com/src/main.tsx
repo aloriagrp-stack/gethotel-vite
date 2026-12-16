@@ -10,6 +10,8 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/" element={<App />} />
         <Route path="/c/:conversationId" element={<App />} />
+        <Route path="/settings" element={<App />} />
+        <Route path="/settings/*" element={<App />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,
