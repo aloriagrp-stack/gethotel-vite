@@ -106,8 +106,13 @@ exports.createBooking = async (req, res) => {
                 const hourlyRatesObj = typeof dbRoom.hourlyRates === 'string' 
                     ? JSON.parse(dbRoom.hourlyRates || '{}') 
                     : (dbRoom.hourlyRates || {});
-                const reqDuration = duration || '3';
-                const hrPrice = Number(hourlyRatesObj[reqDuration] || hourlyRatesObj[String(reqDuration)] || dbRoom.pricePerNight * 0.3);
+                const reqDuration = String(duration || '3');
+                const hasConfiguredSlots = ["3", "6", "12"].some(k => Number(hourlyRatesObj[k] || 0) > 0);
+                const explicitSlotPrice = Number(hourlyRatesObj[reqDuration] || 0);
+                if (hasConfiguredSlots && explicitSlotPrice <= 0) {
+                    return res.status(400).json({ success: false, message: `The ${reqDuration}-hour slot is locked/unavailable for ${dbRoom.name}.` });
+                }
+                const hrPrice = explicitSlotPrice > 0 ? explicitSlotPrice : Number(dbRoom.pricePerNight * 0.3);
                 roomTotalStayPrice = hrPrice;
             } else {
                 // Query daily rates overrides for this room

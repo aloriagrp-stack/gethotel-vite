@@ -91,6 +91,7 @@ export interface SanitizedHourlyRates {
     r6: number;
     r12: number;
     rates: { "3": number; "6": number; "12": number };
+    availableSlots: string[];
     getPrice: (dur: string | number) => number;
 }
 
@@ -116,6 +117,13 @@ export function getSanitizedHourlyRates(hotelOrRoom: any, fallbackNightly?: numb
     let raw3 = Number(directRates?.['3'] || directRates?.[3] || 0);
     let raw6 = Number(directRates?.['6'] || directRates?.[6] || 0);
     let raw12 = Number(directRates?.['12'] || directRates?.[12] || 0);
+
+    const hasExplicitHourly = raw3 > 0 || raw6 > 0 || raw12 > 0;
+    const availableSlots = hasExplicitHourly
+        ? ["3", "6", "12"].filter((s) => Number(directRates?.[s] || directRates?.[Number(s)] || 0) > 0)
+        : (Array.isArray(hotelOrRoom?.availableSlots) && hotelOrRoom.availableSlots.length > 0
+            ? hotelOrRoom.availableSlots.map(String)
+            : ["3", "6", "12"]);
 
     // 2. Sanitize 3-Hour Slot (Realistic budget range ₹499 - ₹2,200)
     let r3 = raw3;
@@ -154,6 +162,6 @@ export function getSanitizedHourlyRates(hotelOrRoom: any, fallbackNightly?: numb
         return r3;
     };
 
-    return { r3, r6, r12, rates, getPrice };
+    return { r3, r6, r12, rates, availableSlots, getPrice };
 }
 

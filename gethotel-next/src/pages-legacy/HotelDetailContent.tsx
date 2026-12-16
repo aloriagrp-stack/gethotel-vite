@@ -969,7 +969,11 @@ export default function HotelDetailContent({ id, initialHotel }: { id: string, i
     const defaultHourlyRoom = displayRooms[0] || rooms[0];
     const defaultHourlySource = defaultHourlyRoom?.hourlyRates ? defaultHourlyRoom : hotel;
     const sanitizedHourly = getSanitizedHourlyRates(defaultHourlySource, hotel?.pricePerNight);
-    const hourlyPrice = sanitizedHourly.getPrice(duration);
+    const activeAvailableSlots = sanitizedHourly.availableSlots.length > 0
+        ? sanitizedHourly.availableSlots
+        : ((hotel as any)?.availableSlots || ["3", "6", "12"]);
+    const effectiveDuration = activeAvailableSlots.includes(duration) ? duration : (activeAvailableSlots[0] || duration);
+    const hourlyPrice = sanitizedHourly.getPrice(effectiveDuration);
     const hourlyDeposit = Math.round(hourlyPrice * 0.12);
 
     const handleHourlyDirectBook = () => {
@@ -986,7 +990,7 @@ export default function HotelDetailContent({ id, initialHotel }: { id: string, i
             params.set(`room_${targetRoom.id}`, "1");
         }
         params.set("stayType", "hourly");
-        params.set("duration", duration);
+        params.set("duration", effectiveDuration);
         params.set("arrivalTime", tempArrivalTime);
         if (targetDate) {
             params.set("checkIn", formatDateLocal(targetDate));
@@ -1465,7 +1469,7 @@ export default function HotelDetailContent({ id, initialHotel }: { id: string, i
                                         <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">Stay Duration</label>
                                         <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100/90 rounded-2xl">
                                             {["3", "6", "12"].map(h => {
-                                                const isAvail = ((hotel as any)?.availableSlots || ["3", "6", "12"]).includes(h);
+                                                const isAvail = activeAvailableSlots.includes(h);
                                                 return (
                                                     <button
                                                         key={h}
@@ -1483,7 +1487,7 @@ export default function HotelDetailContent({ id, initialHotel }: { id: string, i
                                                             "py-2.5 rounded-xl text-xs font-bold transition-all text-center",
                                                             !isAvail 
                                                                 ? "opacity-35 text-slate-400 line-through cursor-not-allowed select-none"
-                                                                : duration === h 
+                                                                : effectiveDuration === h 
                                                                     ? "bg-white text-slate-950 shadow-xs font-black cursor-pointer" 
                                                                     : "text-slate-600 hover:text-slate-900 cursor-pointer"
                                                         )}
