@@ -178,7 +178,7 @@ export default function SuperAdminDashboard() {
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState<number | null>(null);
     const [loadedSections, setLoadedSections] = useState<Record<string, boolean>>({});
-    const [overviewPeriod, setOverviewPeriod] = useState<TimePeriodFilter>("last_month");
+    const [overviewPeriod, setOverviewPeriod] = useState<TimePeriodFilter>("this_month");
     const [customStartDate, setCustomStartDate] = useState<string>(() => {
         const now = new Date();
         const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -636,7 +636,7 @@ export default function SuperAdminDashboard() {
     const periodGmv = validPeriodBookings.reduce((sum: number, b: any) => sum + (Number(b.totalPrice ?? b.totalAmount ?? 0)), 0);
 
     const displayGmv = overviewPeriod === 'all_time' ? allTimeGmv : periodGmv;
-    const displayEarnings = Math.round(displayGmv * 0.18);
+    const displayEarnings = Math.round(displayGmv * 0.12);
     const displayBookingsCount = overviewPeriod === 'all_time' ? (statsData?.totalBookings || bookings.length || 0) : periodBookings.length;
 
     const calculatedBookable = hotels.filter((h: any) => h.listingType !== 'directory').length;
@@ -657,7 +657,7 @@ export default function SuperAdminDashboard() {
 
     const stats = [
         {
-            label: "Platform Earnings (18%)",
+            label: "Platform Earnings (12%)",
             value: "₹" + displayEarnings.toLocaleString(),
             trend: periodBadge,
             isUp: true,
@@ -773,7 +773,7 @@ export default function SuperAdminDashboard() {
                         <div className="flex items-center gap-2 flex-wrap">
                             <button
                                 type="button"
-                                onClick={() => setOverviewPeriod(overviewPeriod === 'custom' ? 'last_month' : 'custom')}
+                                onClick={() => setOverviewPeriod(overviewPeriod === 'custom' ? 'this_month' : 'custom')}
                                 title="Click to choose custom dates"
                                 className="inline-flex items-center gap-2 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-lg text-slate-700 text-xs shadow-2xs transition-colors cursor-pointer"
                             >
@@ -811,8 +811,8 @@ export default function SuperAdminDashboard() {
                                 onChange={(e) => setOverviewPeriod(e.target.value as any)}
                                 className="bg-white border border-slate-300 text-slate-800 font-semibold text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-slate-900 shadow-2xs cursor-pointer"
                             >
-                                <option value="last_month">Last Month</option>
                                 <option value="this_month">This Month</option>
+                                <option value="last_month">Last Month</option>
                                 <option value="last_30_days">Last 30 Days</option>
                                 <option value="today">Today</option>
                                 <option value="yesterday">Yesterday</option>
