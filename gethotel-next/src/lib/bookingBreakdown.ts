@@ -4,6 +4,7 @@ export interface BookingBreakdown {
     nights: number;
     durationHours: number;
     isHourly: boolean;
+    timeWindow: string | null;
     mealPlan: string;
     specialRequests?: string;
     internalNotes?: string;
@@ -30,6 +31,7 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
             nights: 1,
             durationHours: 24,
             isHourly: false,
+            timeWindow: null,
             mealPlan: 'Room Only',
             couponCode: null,
             discountAmount: 0,
@@ -144,6 +146,31 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
         durationHours = Math.max(24, rawHours);
     }
     const nights = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+
+    let timeWindow: string | null = null;
+    if (isHourly && booking.arrivalTime && typeof booking.arrivalTime === 'string') {
+        const clean = booking.arrivalTime.trim();
+        const m = clean.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+        if (m) {
+            let h = parseInt(m[1], 10);
+            const min = parseInt(m[2], 10);
+            const mer = m[3] ? m[3].toUpperCase() : null;
+            if (mer === 'PM' && h < 12) h += 12;
+            if (mer === 'AM' && h === 12) h = 0;
+            const fmt = (totalMins: number) => {
+                const norm = ((totalMins % 1440) + 1440) % 1440;
+                const hh = Math.floor(norm / 60);
+                const mm = norm % 60;
+                const ap = hh >= 12 ? 'PM' : 'AM';
+                const h12 = hh % 12 === 0 ? 12 : hh % 12;
+                return `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ap}`;
+            };
+            const startMins = h * 60 + min;
+            timeWindow = `${fmt(startMins)} → ${fmt(startMins + durationHours * 60)}`;
+        } else {
+            timeWindow = clean;
+        }
+    }
     
     // Per-unit base rate
     const unitsCount = isHourly ? roomCount : (roomCount * nights);
@@ -166,6 +193,7 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
         nights,
         durationHours,
         isHourly,
+        timeWindow,
         mealPlan,
         specialRequests: booking.specialRequests,
         internalNotes: booking.internalNotes,

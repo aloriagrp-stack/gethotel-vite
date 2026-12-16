@@ -411,6 +411,7 @@ exports.getAllBookings = async (req, res) => {
                 paymentStatus: true,
                 roomDetails: true,
                 internalNotes: true,
+                arrivalTime: true,
                 guestFirstName: true,
                 guestLastName: true,
                 guestEmail: true,

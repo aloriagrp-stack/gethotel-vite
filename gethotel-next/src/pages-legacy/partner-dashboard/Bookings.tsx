@@ -232,8 +232,10 @@ export default function PartnerBookingsPage() {
                                                             <p className="text-[11px] text-slate-500">
                                                                 {meta.isHourly ? `${meta.durationHours} Hours Stay` : `${meta.nights} Night(s) Stay`} • {booking.totalGuests || 2} Guest(s)
                                                             </p>
-                                                            {booking.arrivalTime && (
-                                                                <p className="text-[10px] text-emerald-600 font-medium">ETA: {booking.arrivalTime}</p>
+                                                            {(meta.timeWindow || booking.arrivalTime) && (
+                                                                <p className="text-[10px] text-emerald-600 font-medium">
+                                                                    {meta.timeWindow ? `Slot: ${meta.timeWindow}` : `ETA: ${booking.arrivalTime}`}
+                                                                </p>
                                                             )}
                                                         </div>
                                                     </td>
@@ -445,6 +447,9 @@ export default function PartnerBookingsPage() {
                                             <p className="font-semibold text-slate-900 mt-0.5">
                                                 {meta.isHourly ? `${meta.durationHours} Hours (Hourly Stay)` : `${meta.nights} Night(s)`}
                                             </p>
+                                            {meta.timeWindow && (
+                                                <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">{meta.timeWindow}</p>
+                                            )}
                                         </div>
                                         <div>
                                             <p className="text-[10px] font-semibold text-slate-400 uppercase">Meal Plan Included</p>

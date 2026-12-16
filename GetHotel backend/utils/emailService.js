@@ -144,8 +144,31 @@ exports.sendBookingEmails = async (booking) => {
             basePricePerNight = Math.round(calculatedBaseTotal / totalUnits) || basePricePerNight;
         }
 
+        const formatTimeSlot = (arrivalStr, hrs) => {
+            if (!arrivalStr || typeof arrivalStr !== 'string') return null;
+            const clean = arrivalStr.trim();
+            const m = clean.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+            if (!m) return clean;
+            let h = parseInt(m[1], 10);
+            const min = parseInt(m[2], 10);
+            const mer = m[3] ? m[3].toUpperCase() : null;
+            if (mer === 'PM' && h < 12) h += 12;
+            if (mer === 'AM' && h === 12) h = 0;
+            const fmt = (totalMins) => {
+                const norm = ((totalMins % 1440) + 1440) % 1440;
+                const hh = Math.floor(norm / 60);
+                const mm = norm % 60;
+                const ap = hh >= 12 ? 'PM' : 'AM';
+                const h12 = hh % 12 === 0 ? 12 : hh % 12;
+                return `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ap}`;
+            };
+            const startMins = h * 60 + min;
+            return `${fmt(startMins)} &rarr; ${fmt(startMins + hrs * 60)}`;
+        };
+        const timeWindowText = isHourly ? formatTimeSlot(booking.arrivalTime, durationHours) : null;
+
         const stayDurationText = isHourly
-            ? `${durationHours} Hours (Hourly Stay)`
+            ? `${durationHours} Hours (Hourly Stay)${timeWindowText ? ` &bull; ${timeWindowText}` : ''}`
             : `${nights} Night${nights > 1 ? 's' : ''} / ${days} Days`;
         const rateLabelText = isHourly ? `Hourly Slot Rate (${durationHours}h)` : 'Daily Rate per Room';
         const rateValueText = isHourly

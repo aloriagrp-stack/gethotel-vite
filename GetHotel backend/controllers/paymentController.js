@@ -177,7 +177,8 @@ async function processSuccessfulPayment(booking, razorpay_order_id, razorpay_pay
                 amountPaid: fullBooking.amountPaid,
                 totalGuests: fullBooking.totalGuests,
                 roomDetails: fullBooking.roomDetails,
-                internalNotes: fullBooking.internalNotes
+                internalNotes: fullBooking.internalNotes,
+                arrivalTime: fullBooking.arrivalTime
             });
         }
     } catch (emailErr) {

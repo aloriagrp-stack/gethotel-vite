@@ -445,7 +445,8 @@ exports.createBooking = async (req, res) => {
                         amountPaid: fullBooking.amountPaid,
                         totalGuests: fullBooking.totalGuests,
                         roomDetails: fullBooking.roomDetails,
-                        internalNotes: fullBooking.internalNotes
+                        internalNotes: fullBooking.internalNotes,
+                        arrivalTime: fullBooking.arrivalTime
                     });
                 }
             } catch (emailErr) {
@@ -654,7 +655,8 @@ exports.updateBooking = async (req, res, next) => {
                     amountPaid: updatedBooking.amountPaid,
                     totalGuests: updatedBooking.totalGuests,
                     roomDetails: updatedBooking.roomDetails,
-                    internalNotes: updatedBooking.internalNotes
+                    internalNotes: updatedBooking.internalNotes,
+                    arrivalTime: updatedBooking.arrivalTime
                 });
             } catch (emailErr) {
                 console.error("Async booking update email trigger failed:", emailErr);

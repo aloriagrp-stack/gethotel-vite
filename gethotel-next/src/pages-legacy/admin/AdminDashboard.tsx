@@ -1677,7 +1677,9 @@ export default function SuperAdminDashboard() {
                                                         </span>
                                                     </div>
                                                     <p className="text-xs text-slate-700 font-medium mt-1">{formatDateTimeSafe(booking.checkIn)}</p>
-                                                    <p className="text-[11px] text-emerald-600 mt-0.5">Arrival: {booking.arrivalTime || "Not specified"}</p>
+                                                    <p className="text-[11px] text-emerald-600 mt-0.5">
+                                                        {meta.timeWindow ? `Slot: ${meta.timeWindow}` : `Arrival: ${booking.arrivalTime || "Not specified"}`}
+                                                    </p>
                                                 </div>
                                             ) : (
                                                 <div>
