@@ -50,27 +50,78 @@ exports.sendBookingEmails = async (booking) => {
         // 1. Duration & Occupancy Metrics
         const checkInDate = new Date(checkIn);
         const checkOutDate = new Date(checkOut);
-        const diffMs = Math.abs(checkOutDate.getTime() - checkInDate.getTime());
-        const nights = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
-        const days = nights + 1;
+        const diffMs = Math.max(0, checkOutDate.getTime() - checkInDate.getTime());
+        const rawHours = Math.round(diffMs / (1000 * 60 * 60));
 
-        // Calculate Room Quantity from roomDetails JSON or roomCount
+        // Calculate Room Quantity & Hourly Metadata from roomDetails / internalNotes
         let roomCount = 1;
+        let explicitStayType = null;
+        let explicitDurationHours = null;
         try {
             const rawDetails = booking.roomDetails;
             if (rawDetails) {
                 const parsed = typeof rawDetails === 'string' ? JSON.parse(rawDetails) : rawDetails;
                 if (Array.isArray(parsed) && parsed.length > 0) {
                     roomCount = parsed.reduce((sum, r) => sum + (Number(r.quantity) || 1), 0);
+                    if (parsed[0]?.stayType) explicitStayType = String(parsed[0].stayType);
+                    if (parsed[0]?.durationHours || parsed[0]?.duration) {
+                        const d = Number(parsed[0].durationHours || parsed[0].duration);
+                        if (!isNaN(d) && d > 0) explicitDurationHours = d;
+                    }
                 }
             }
         } catch (e) {
             roomCount = Number(booking.roomCount) || 1;
         }
 
+        const notesStr = booking.internalNotes || '';
+        const notesHourlyMatch = notesStr.match(/STAY:HOURLY_(\d+)H/i);
+        if (!explicitDurationHours && notesHourlyMatch) {
+            explicitDurationHours = Number(notesHourlyMatch[1]);
+            explicitStayType = 'hourly';
+        }
+
+        const isSameDayOrZero = diffMs < 24 * 60 * 60 * 1000;
+        const isHourly = explicitStayType === 'hourly'
+            || !!(room.isHourlyEnabled && isSameDayOrZero)
+            || diffMs === 0;
+
+        let durationHours = 24;
+        if (isHourly) {
+            if (explicitDurationHours) {
+                durationHours = explicitDurationHours;
+            } else if (rawHours >= 2 && rawHours < 24) {
+                durationHours = rawHours;
+            } else {
+                let matchedHours = null;
+                try {
+                    const hrRaw = room.hourlyRates;
+                    const hrObj = typeof hrRaw === 'string' ? JSON.parse(hrRaw || '{}') : (hrRaw || {});
+                    const perRoomTotal = totalPrice / Math.max(1, roomCount);
+                    const perRoomBase = Math.round(totalPrice / 1.05) / Math.max(1, roomCount);
+                    let bestDiff = Infinity;
+                    for (const [k, v] of Object.entries(hrObj)) {
+                        const hrs = parseInt(k, 10);
+                        const price = Number(v);
+                        if (!isNaN(hrs) && hrs > 0 && !isNaN(price) && price > 0) {
+                            const diff = Math.min(Math.abs(price - perRoomBase), Math.abs(price - perRoomTotal));
+                            if (diff < bestDiff) {
+                                bestDiff = diff;
+                                matchedHours = hrs;
+                            }
+                        }
+                    }
+                } catch (_) { }
+                durationHours = matchedHours || (rawHours >= 1 ? rawHours : 3);
+            }
+        }
+
+        const nights = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+        const days = nights + 1;
+
         const totalGuests = Number(booking.totalGuests) || 2;
 
-        // 2. Financial Metrics: Daily Rate, Subtotal, and GST
+        // 2. Financial Metrics: Daily/Slot Rate, Subtotal, and GST
         const roomPricePerNight = Number(room.pricePerNight) || 0;
         let gstPercent = 5;
         if (roomPricePerNight > 7500) {
@@ -81,17 +132,28 @@ exports.sendBookingEmails = async (booking) => {
             gstPercent = 5;
         }
 
-        const totalRoomNights = roomCount * nights;
+        const totalUnits = isHourly ? roomCount : (roomCount * nights);
         let basePricePerNight = roomPricePerNight;
-        let calculatedBaseTotal = basePricePerNight * totalRoomNights;
+        let calculatedBaseTotal = basePricePerNight * totalUnits;
         let calculatedTaxAmount = Math.round(calculatedBaseTotal * (gstPercent / 100));
 
         // Reconcile with totalPrice if applicable
-        if (totalPrice > 0 && Math.abs((calculatedBaseTotal + calculatedTaxAmount) - totalPrice) > 2) {
+        if (totalPrice > 0 && (isHourly || Math.abs((calculatedBaseTotal + calculatedTaxAmount) - totalPrice) > 2)) {
             calculatedBaseTotal = Math.round(totalPrice / (1 + (gstPercent / 100)));
             calculatedTaxAmount = totalPrice - calculatedBaseTotal;
-            basePricePerNight = Math.round(calculatedBaseTotal / totalRoomNights) || basePricePerNight;
+            basePricePerNight = Math.round(calculatedBaseTotal / totalUnits) || basePricePerNight;
         }
+
+        const stayDurationText = isHourly
+            ? `${durationHours} Hours (Hourly Stay)`
+            : `${nights} Night${nights > 1 ? 's' : ''} / ${days} Days`;
+        const rateLabelText = isHourly ? `Hourly Slot Rate (${durationHours}h)` : 'Daily Rate per Room';
+        const rateValueText = isHourly
+            ? `₹${basePricePerNight.toLocaleString()} (${durationHours}h stay)`
+            : `₹${basePricePerNight.toLocaleString()} / night`;
+        const roomChargesLabelText = isHourly
+            ? `Room Charges (${roomCount} Room &times; ${durationHours}h Hourly Stay)`
+            : `Room Charges (${roomCount} Room &times; ${nights} Night${nights > 1 ? 's' : ''})`;
 
         let customerPaymentDetailsHtml = "";
         let hotelierActionHtml = "";
@@ -237,7 +299,7 @@ exports.sendBookingEmails = async (booking) => {
                                 </div>
                                 <div style="text-align: right;">
                                     <span style="font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px; display: block; margin-bottom: 2px;">Duration & Occupancy</span>
-                                    <span style="font-size: 13px; font-weight: 800; color: #3b82f6;">${nights} Night${nights > 1 ? 's' : ''} / ${days} Days &bull; ${totalGuests} Guest${totalGuests > 1 ? 's' : ''}</span>
+                                    <span style="font-size: 13px; font-weight: 800; color: #3b82f6;">${stayDurationText} &bull; ${totalGuests} Guest${totalGuests > 1 ? 's' : ''}</span>
                                 </div>
                             </div>
                         </div>
@@ -248,11 +310,11 @@ exports.sendBookingEmails = async (booking) => {
                             
                             <table style="width: 100%; border-collapse: collapse;">
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 13px; color: #64748b; font-weight: 600;">Daily Rate per Room</td>
-                                    <td style="padding: 8px 0; font-size: 14px; font-weight: 700; color: #0f172a; text-align: right;">₹${basePricePerNight.toLocaleString()} / night</td>
+                                    <td style="padding: 8px 0; font-size: 13px; color: #64748b; font-weight: 600;">${rateLabelText}</td>
+                                    <td style="padding: 8px 0; font-size: 14px; font-weight: 700; color: #0f172a; text-align: right;">${rateValueText}</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 13px; color: #64748b; font-weight: 600;">Room Charges (${roomCount} Room &times; ${nights} Night${nights > 1 ? 's' : ''})</td>
+                                    <td style="padding: 8px 0; font-size: 13px; color: #64748b; font-weight: 600;">${roomChargesLabelText}</td>
                                     <td style="padding: 8px 0; font-size: 14px; font-weight: 700; color: #0f172a; text-align: right;">₹${calculatedBaseTotal.toLocaleString()}</td>
                                 </tr>
                                 <tr>
@@ -316,7 +378,7 @@ exports.sendBookingEmails = async (booking) => {
                             </tr>
                             <tr style="border-bottom: 1px solid #f1f5f9;">
                                 <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">Stay Duration</td>
-                                <td style="padding: 10px 0; font-weight: 800; font-size: 13px; color: #2563eb; text-align: right;">${nights} Night${nights > 1 ? 's' : ''} / ${days} Days</td>
+                                <td style="padding: 10px 0; font-weight: 800; font-size: 13px; color: #2563eb; text-align: right;">${stayDurationText}</td>
                             </tr>
                             <tr style="border-bottom: 1px solid #f1f5f9;">
                                 <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">Rooms & Guests</td>
@@ -327,8 +389,8 @@ exports.sendBookingEmails = async (booking) => {
                                 <td style="padding: 10px 0; font-weight: 800; font-size: 13px; color: #0f172a; text-align: right; text-transform: uppercase;">${room.name}</td>
                             </tr>
                             <tr style="border-bottom: 1px solid #f1f5f9;">
-                                <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">Daily Room Rate</td>
-                                <td style="padding: 10px 0; font-weight: 700; font-size: 13px; color: #0f172a; text-align: right;">₹${basePricePerNight.toLocaleString()} / night</td>
+                                <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">${rateLabelText}</td>
+                                <td style="padding: 10px 0; font-weight: 700; font-size: 13px; color: #0f172a; text-align: right;">${rateValueText}</td>
                             </tr>
                             <tr style="border-bottom: 1px solid #f1f5f9;">
                                 <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">Applicable Taxes (${gstPercent}% GST)</td>
@@ -498,7 +560,7 @@ exports.sendBookingEmails = async (booking) => {
                                 </tr>
                                 <tr style="border-bottom: 1px solid #f1f5f9;">
                                     <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">Duration</td>
-                                    <td style="padding: 10px 0; font-weight: 800; font-size: 13px; color: #0284c7; text-align: right;">${nights} Night${nights > 1 ? 's' : ''} / ${days} Days</td>
+                                    <td style="padding: 10px 0; font-weight: 800; font-size: 13px; color: #0284c7; text-align: right;">${stayDurationText}</td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #f1f5f9;">
                                     <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">Rooms & Guests</td>
@@ -509,8 +571,8 @@ exports.sendBookingEmails = async (booking) => {
                                     <td style="padding: 10px 0; font-weight: 800; font-size: 13px; color: #0f172a; text-align: right; text-transform: uppercase;">${room.name}</td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #f1f5f9;">
-                                    <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">Daily Rate per Room</td>
-                                    <td style="padding: 10px 0; font-weight: 700; font-size: 13px; color: #0f172a; text-align: right;">₹${basePricePerNight.toLocaleString()} / night</td>
+                                    <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">${rateLabelText}</td>
+                                    <td style="padding: 10px 0; font-weight: 700; font-size: 13px; color: #0f172a; text-align: right;">${rateValueText}</td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #f1f5f9;">
                                     <td style="padding: 10px 0; color: #64748b; font-size: 13px; font-weight: 600;">Taxes (${gstPercent}% GST)</td>
