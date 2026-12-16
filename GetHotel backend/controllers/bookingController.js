@@ -29,7 +29,12 @@ exports.createBooking = async (req, res) => {
 
         const today = normalizeDateOnly(new Date());
         const checkInDay = normalizeDateOnly(checkInDate);
-        const checkOutDay = checkOutDate ? normalizeDateOnly(checkOutDate) : checkInDay;
+        const parsedDurationHours = stayType === 'hourly'
+            ? Math.max(1, parseInt(String(duration || '3'), 10) || 3)
+            : 24;
+        const checkOutDay = stayType === 'hourly'
+            ? new Date(checkInDay.getTime() + parsedDurationHours * 60 * 60 * 1000)
+            : (checkOutDate ? normalizeDateOnly(checkOutDate) : checkInDay);
 
         if (checkInDay < today) {
             return res.status(400).json({ success: false, message: "Check-in date cannot be in the past." });
@@ -399,10 +404,14 @@ exports.createBooking = async (req, res) => {
                     isBusiness: guestInfo.isBusinessTrip || false,
                     gstNumber: guestInfo.gstNumber || "",
                     companyName: guestInfo.companyName || "",
-                    roomDetails: JSON.stringify(activeRooms),
+                    roomDetails: JSON.stringify(activeRooms.map(r => ({
+                        ...r,
+                        stayType: stayType || 'nightly',
+                        durationHours: stayType === 'hourly' ? parsedDurationHours : undefined
+                    }))),
                     internalNotes: isPayAtHotel
-                        ? `MODE:PAY_AT_HOTEL | Full ₹${calculatedTotal} due at check-in | Coupon: ${couponCode || 'None'} | Discount: ₹${discountAmount}`
-                        : `MODE:ONLINE_CHECKOUT_INITIATED | Target ₹${platformFee} (12% deposit) or full ₹${calculatedTotal} | Coupon: ${couponCode || 'None'} | Discount: ₹${discountAmount}`
+                        ? `MODE:PAY_AT_HOTEL | ${stayType === 'hourly' ? `STAY:HOURLY_${parsedDurationHours}H | ` : ''}Full ₹${calculatedTotal} due at check-in | Coupon: ${couponCode || 'None'} | Discount: ₹${discountAmount}`
+                        : `MODE:ONLINE_CHECKOUT_INITIATED | ${stayType === 'hourly' ? `STAY:HOURLY_${parsedDurationHours}H | ` : ''}Target ₹${platformFee} (12% deposit) or full ₹${calculatedTotal} | Coupon: ${couponCode || 'None'} | Discount: ₹${discountAmount}`
                 }
             });
         });

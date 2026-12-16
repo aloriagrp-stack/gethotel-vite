@@ -184,7 +184,7 @@ export default function PartnerBookingsPage() {
                                                                     {meta.roomCount} {meta.roomCount > 1 ? 'Rooms' : 'Room'}
                                                                 </span>
                                                                 <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/60">
-                                                                    {meta.nights} {meta.nights > 1 ? 'Nights' : 'Night'}
+                                                                    {meta.isHourly ? `${meta.durationHours} Hours (Hourly)` : `${meta.nights} ${meta.nights > 1 ? 'Nights' : 'Night'}`}
                                                                 </span>
                                                             </div>
                                                             <span className="text-xs font-semibold text-slate-800">{booking.room?.name || 'Standard Room'}</span>
@@ -230,7 +230,7 @@ export default function PartnerBookingsPage() {
                                                                 <span>{new Date(booking.checkOut).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                                                             </div>
                                                             <p className="text-[11px] text-slate-500">
-                                                                {meta.nights} Night(s) Stay • {booking.totalGuests || 2} Guest(s)
+                                                                {meta.isHourly ? `${meta.durationHours} Hours Stay` : `${meta.nights} Night(s) Stay`} • {booking.totalGuests || 2} Guest(s)
                                                             </p>
                                                             {booking.arrivalTime && (
                                                                 <p className="text-[10px] text-emerald-600 font-medium">ETA: {booking.arrivalTime}</p>
@@ -442,7 +442,9 @@ export default function PartnerBookingsPage() {
                                         </div>
                                         <div>
                                             <p className="text-[10px] font-semibold text-slate-400 uppercase">Duration</p>
-                                            <p className="font-semibold text-slate-900 mt-0.5">{meta.nights} Night(s)</p>
+                                            <p className="font-semibold text-slate-900 mt-0.5">
+                                                {meta.isHourly ? `${meta.durationHours} Hours (Hourly Stay)` : `${meta.nights} Night(s)`}
+                                            </p>
                                         </div>
                                         <div>
                                             <p className="text-[10px] font-semibold text-slate-400 uppercase">Meal Plan Included</p>
@@ -473,7 +475,10 @@ export default function PartnerBookingsPage() {
                                             <tr>
                                                 <td className="px-4 py-3 font-semibold text-slate-900">Room Base Rate</td>
                                                 <td className="px-4 py-3 text-slate-600">
-                                                    ₹{meta.rateUnit.toLocaleString()} / night × {meta.roomCount} Room(s) × {meta.nights} Night(s) ({meta.roomCount * meta.nights} Room-Nights)
+                                                    {meta.isHourly
+                                                        ? `₹${meta.rateUnit.toLocaleString()} (${meta.durationHours}h stay) × ${meta.roomCount} Room(s)`
+                                                        : `₹${meta.rateUnit.toLocaleString()} / night × ${meta.roomCount} Room(s) × ${meta.nights} Night(s) (${meta.roomCount * meta.nights} Room-Nights)`
+                                                    }
                                                 </td>
                                                 <td className="px-4 py-3 text-right font-semibold text-slate-900">₹{meta.grossBase.toLocaleString()}</td>
                                             </tr>

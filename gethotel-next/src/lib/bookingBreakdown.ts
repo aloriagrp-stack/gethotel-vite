@@ -47,9 +47,11 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
         };
     }
 
-    // 1. Room quantity & variant
+    // 1. Room quantity, variant & explicit hourly metadata
     let roomCount = 1;
     let variantIdx = 0;
+    let explicitStayType: string | null = null;
+    let explicitDurationHours: number | null = null;
     try {
         if (booking.roomDetails) {
             const parsed = typeof booking.roomDetails === 'string' ? JSON.parse(booking.roomDetails) : booking.roomDetails;
@@ -58,10 +60,22 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
                 if (parsed[0]?.variantIdx !== undefined) {
                     variantIdx = Number(parsed[0].variantIdx);
                 }
+                if (parsed[0]?.stayType) explicitStayType = String(parsed[0].stayType);
+                if (parsed[0]?.durationHours || parsed[0]?.duration) {
+                    const d = Number(parsed[0].durationHours || parsed[0].duration);
+                    if (!isNaN(d) && d > 0) explicitDurationHours = d;
+                }
             }
         }
     } catch {
         roomCount = 1;
+    }
+
+    const notesStr = booking.internalNotes || "";
+    const notesHourlyMatch = notesStr.match(/STAY:HOURLY_(\d+)H/i);
+    if (!explicitDurationHours && notesHourlyMatch) {
+        explicitDurationHours = Number(notesHourlyMatch[1]);
+        explicitStayType = 'hourly';
     }
 
     // 2. Dates & duration
@@ -70,9 +84,11 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
     const diffMs = (checkIn && checkOut && !isNaN(checkIn.getTime()) && !isNaN(checkOut.getTime()))
         ? Math.max(0, checkOut.getTime() - checkIn.getTime())
         : 86400000;
-    const durationHours = Math.max(1, Math.round(diffMs / (1000 * 60 * 60)));
-    const isHourly = !!(booking.room?.isHourlyEnabled && durationHours < 24);
-    const nights = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+    const rawHours = Math.round(diffMs / (1000 * 60 * 60));
+    const isSameDayOrZeroDiff = diffMs < 24 * 60 * 60 * 1000;
+    const isHourly = explicitStayType === 'hourly'
+        || !!(booking.room?.isHourlyEnabled && isSameDayOrZeroDiff)
+        || diffMs === 0;
 
     // 3. Meal Plan
     const specialReq = (booking.specialRequests || "").toLowerCase();
@@ -80,9 +96,8 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
     const mealPlan = hasBreakfast ? "Breakfast Included" : "Room Only";
 
     // 4. Notes & Coupon extraction
-    const notes = booking.internalNotes || "";
-    const couponMatch = notes.match(/Coupon:\s*([^|]+)/i);
-    const discountMatch = notes.match(/Discount:\s*₹?(\d+)/i);
+    const couponMatch = notesStr.match(/Coupon:\s*([^|]+)/i);
+    const discountMatch = notesStr.match(/Discount:\s*₹?(\d+)/i);
     const couponCode = couponMatch && couponMatch[1]?.trim() !== "None" && couponMatch[1]?.trim() !== "" 
         ? couponMatch[1].trim() 
         : null;
@@ -94,9 +109,43 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
     const netTaxable = Math.max(0, Math.round(totalPrice / 1.05));
     const gstTax = Math.max(0, totalPrice - netTaxable);
     const grossBase = netTaxable + discountAmount;
+
+    // Resolve true hourly duration: explicit metadata -> checkOut-checkIn hours (>0) -> match room hourlyRates against grossBase -> fallback 3h
+    let durationHours = 24;
+    if (isHourly) {
+        if (explicitDurationHours) {
+            durationHours = explicitDurationHours;
+        } else if (rawHours >= 2 && rawHours < 24) {
+            durationHours = rawHours;
+        } else {
+            // Backwards compatibility for legacy hourly bookings saved with checkIn === checkOut
+            let matchedHours: number | null = null;
+            try {
+                const hrRaw = booking.room?.hourlyRates;
+                const hrObj = typeof hrRaw === 'string' ? JSON.parse(hrRaw || '{}') : (hrRaw || {});
+                const perRoomBase = grossBase / Math.max(1, roomCount);
+                let bestDiff = Infinity;
+                for (const [k, v] of Object.entries(hrObj)) {
+                    const hrs = parseInt(k, 10);
+                    const price = Number(v);
+                    if (!isNaN(hrs) && hrs > 0 && !isNaN(price) && price > 0) {
+                        const diff = Math.abs(price - perRoomBase);
+                        if (diff < bestDiff) {
+                            bestDiff = diff;
+                            matchedHours = hrs;
+                        }
+                    }
+                }
+            } catch { /* ignore */ }
+            durationHours = matchedHours || (rawHours >= 1 ? rawHours : 3);
+        }
+    } else {
+        durationHours = Math.max(24, rawHours);
+    }
+    const nights = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
     
     // Per-unit base rate
-    const unitsCount = isHourly ? (roomCount * durationHours) : (roomCount * nights);
+    const unitsCount = isHourly ? roomCount : (roomCount * nights);
     const rateUnit = unitsCount > 0 ? Math.round(grossBase / unitsCount) : grossBase;
 
     const amountPaid = Math.max(0, Number(booking.amountPaid) || 0);
