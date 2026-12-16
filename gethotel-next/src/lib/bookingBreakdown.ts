@@ -124,12 +124,13 @@ export function parseBookingBreakdown(booking: any): BookingBreakdown {
                 const hrRaw = booking.room?.hourlyRates;
                 const hrObj = typeof hrRaw === 'string' ? JSON.parse(hrRaw || '{}') : (hrRaw || {});
                 const perRoomBase = grossBase / Math.max(1, roomCount);
+                const perRoomTotal = totalPrice / Math.max(1, roomCount);
                 let bestDiff = Infinity;
                 for (const [k, v] of Object.entries(hrObj)) {
                     const hrs = parseInt(k, 10);
                     const price = Number(v);
                     if (!isNaN(hrs) && hrs > 0 && !isNaN(price) && price > 0) {
-                        const diff = Math.abs(price - perRoomBase);
+                        const diff = Math.min(Math.abs(price - perRoomBase), Math.abs(price - perRoomTotal));
                         if (diff < bestDiff) {
                             bestDiff = diff;
                             matchedHours = hrs;

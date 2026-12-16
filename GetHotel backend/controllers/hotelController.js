@@ -892,7 +892,7 @@ exports.getMyHotels = async (req, res, next) => {
                 ...(includeBookings ? { booking: {
                     include: {
                         user: { select: { name: true, email: true } },
-                        room: { select: { name: true } }
+                        room: { select: { id: true, name: true, isHourlyEnabled: true, hourlyRates: true } }
                     },
                     orderBy: { createdAt: 'desc' }
                 } } : {})

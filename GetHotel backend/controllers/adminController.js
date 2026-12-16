@@ -409,13 +409,15 @@ exports.getAllBookings = async (req, res) => {
                 totalGuests: true,
                 status: true,
                 paymentStatus: true,
+                roomDetails: true,
+                internalNotes: true,
                 guestFirstName: true,
                 guestLastName: true,
                 guestEmail: true,
                 guestPhone: true,
                 createdAt: true,
                 hotel: { select: { id: true, name: true, city: true } },
-                room: { select: { id: true, name: true, isHourlyEnabled: true } },
+                room: { select: { id: true, name: true, isHourlyEnabled: true, hourlyRates: true } },
                 user: { select: { id: true, name: true, email: true } }
             },
             orderBy: { createdAt: 'desc' }
