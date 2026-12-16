@@ -28,8 +28,28 @@ const sanitizeHeroConfig = (d: any): any => {
     return null;
 };
 
+export const getActiveHotelId = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    const urlId = new URLSearchParams(window.location.search).get('activeHotelId');
+    if (urlId) {
+        sessionStorage.setItem('activeHotelId', urlId);
+        localStorage.setItem('activeHotelId', urlId);
+        return urlId;
+    }
+    return sessionStorage.getItem('activeHotelId') || localStorage.getItem('activeHotelId');
+};
+
 export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
-    const token = typeof window !== 'undefined' ? (sessionStorage.getItem('token') || localStorage.getItem('token')) : null;
+    let token: string | null = null;
+    if (typeof window !== 'undefined') {
+        const impToken = new URLSearchParams(window.location.search).get('impersonateToken');
+        if (impToken) {
+            sessionStorage.setItem('token', impToken);
+            token = impToken;
+        } else {
+            token = sessionStorage.getItem('token') || localStorage.getItem('token');
+        }
+    }
     const controller = options.signal ? null : new AbortController();
     const timeoutId = controller ? setTimeout(() => controller.abort(), 45000) : null;
 
@@ -120,14 +140,21 @@ export const hotelApi = {
     searchHotels: (params: any) => apiFetch(`/hotels/search?${new URLSearchParams(params).toString()}`),
     getSearchSuggestions: (query: string) => apiFetch(`/hotels/search-suggestions?query=${encodeURIComponent(query)}`),
     getMyHotels: async (params?: { light?: boolean; includeBookings?: boolean; hotelId?: string | number }) => {
-        const query = params ? `?${new URLSearchParams(
-            Object.entries(params).reduce((acc, [key, value]) => {
+        const urlHotelId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('activeHotelId') : null;
+        if (urlHotelId) {
+            sessionStorage.setItem('activeHotelId', urlHotelId);
+            localStorage.setItem('activeHotelId', urlHotelId);
+        }
+        const effectiveHotelId = urlHotelId || params?.hotelId || getActiveHotelId() || undefined;
+        const mergedParams = { ...params, hotelId: effectiveHotelId };
+        const query = `?${new URLSearchParams(
+            Object.entries(mergedParams).reduce((acc, [key, value]) => {
                 if (value !== undefined) acc[key] = String(value);
                 return acc;
             }, {} as Record<string, string>)
-        ).toString()}` : '';
-        const res = await apiFetch(`/hotels/my-hotels${query}`);
-        const activeHotelId = typeof window !== 'undefined' ? sessionStorage.getItem('activeHotelId') : null;
+        ).toString()}`;
+        const res = await apiFetch(`/hotels/my-hotels${query === '?' ? '' : query}`);
+        const activeHotelId = effectiveHotelId ? String(effectiveHotelId) : null;
         if (activeHotelId && res.success && Array.isArray(res.data)) {
             const selectedId = parseInt(activeHotelId);
             const index = res.data.findIndex((h: any) => h.id === selectedId);

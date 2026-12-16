@@ -6,7 +6,7 @@ import {
     Clock, History, Hotel, Loader2,
     LogIn, ArrowRight, Phone
 } from "lucide-react";
-import { hotelApi } from "@/lib/api";
+import { hotelApi, getActiveHotelId } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 
@@ -20,9 +20,7 @@ export default function PartnerDashboardHome() {
     useEffect(() => {
         const fetchDashboardData = async () => {
             try {
-                const activeHotelId = typeof window !== 'undefined' 
-                    ? (sessionStorage.getItem('activeHotelId') || localStorage.getItem('activeHotelId'))
-                    : null;
+                const activeHotelId = getActiveHotelId();
                 const res = await hotelApi.getMyHotels({ includeBookings: true, hotelId: activeHotelId || undefined });
                 if (res.success && res.data && res.data.length > 0) {
                     const myHotel = (activeHotelId ? res.data.find((h: any) => String(h.id) === String(activeHotelId)) : null) || res.data[0];
