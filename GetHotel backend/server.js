@@ -188,7 +188,40 @@ app.use(cors({
     credentials: true
 }));
 
-app.use(express.json({ limit: '15mb' })); // Restricted payload limit (15MB)
+// Guard against deeply-nested JSON DoS / parser memory corruption (e.g. CVE-2026-143945)
+const MAX_JSON_DEPTH = 32;
+function verifyJsonDepth(req, res, buf) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = 0; i < buf.length; i++) {
+        const b = buf[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (b === 92) { // '\\'
+                escaped = true;
+            } else if (b === 34) { // '"'
+                inString = false;
+            }
+            continue;
+        }
+        if (b === 34) { // '"'
+            inString = true;
+        } else if (b === 123 || b === 91) { // '{' or '['
+            depth++;
+            if (depth > MAX_JSON_DEPTH) {
+                const err = new Error('Malformed or overly nested JSON payload');
+                err.status = 400;
+                throw err;
+            }
+        } else if (b === 125 || b === 93) { // '}' or ']'
+            if (depth > 0) depth--;
+        }
+    }
+}
+
+app.use(express.json({ limit: '15mb', verify: verifyJsonDepth })); // Restricted payload limit (15MB) + depth guard
 app.use(express.urlencoded({ limit: '15mb', extended: true }));
 app.use(cookieParser());
 app.use(hpp()); // HTTP Parameter Pollution protection
