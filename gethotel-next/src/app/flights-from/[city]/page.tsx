@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const canonicalUrl = `${SITE.url}/flights-from/${cityData.slug}/`;
+  const canonicalUrl = `${SITE.url}/en/flights-from/${cityData.slug}/`;
 
   return {
     title: {

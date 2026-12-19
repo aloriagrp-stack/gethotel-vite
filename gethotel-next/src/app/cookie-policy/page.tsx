@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Cookie Policy | GetHotelStays",
   description: "Learn about how cookies and tracking technologies are used on GetHotelStays.",
   alternates: {
-    canonical: "https://gethotelstays.com/cookie-policy",
+    canonical: "https://gethotelstays.com/en/cookie-policy/",
   },
 };
 

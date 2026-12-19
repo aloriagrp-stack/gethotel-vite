@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "Mahipalpur airport hotels",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-in-mahipalpur-delhi",
+    canonical: "https://gethotelstays.com/en/hotels-in-mahipalpur-delhi/",
   },
   openGraph: {
     title: "Hotels in Mahipalpur, Delhi | Airport-Area Stays",
     description:
       "Compare hotels in Mahipalpur, Delhi for airport transit and overnight stays. Check the exact address, room details, check-in rules and total price.",
-    url: "https://gethotelstays.com/hotels-in-mahipalpur-delhi",
+    url: "https://gethotelstays.com/en/hotels-in-mahipalpur-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

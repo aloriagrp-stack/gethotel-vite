@@ -17,13 +17,13 @@ export const metadata: Metadata = {
     "verified hotels",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/about-us",
+    canonical: "https://gethotelstays.com/en/about-us/",
   },
   openGraph: {
     title: "About Us | GetHotelStays — Making Travel Easier, One Journey at a Time",
     description:
       "GetHotelStays is a travel platform built to make travel planning easier, hotel bookings more flexible, and travel experiences more convenient. Led by Khushal Chand Aloria & Shriyansh Aloria.",
-    url: "https://gethotelstays.com/about-us",
+    url: "https://gethotelstays.com/en/about-us/",
     siteName: "GetHotelStays",
     locale: "en_IN",
     type: "website",

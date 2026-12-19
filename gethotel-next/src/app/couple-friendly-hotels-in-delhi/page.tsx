@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "couple stay Delhi",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/couple-friendly-hotels-in-delhi",
+    canonical: "https://gethotelstays.com/en/couple-friendly-hotels-in-delhi/",
   },
   openGraph: {
     title: "Couple-Friendly Hotels in Delhi | Check Policies & Book",
     description:
       "Explore couple-friendly hotel options in Delhi. Review each property's guest, identification and check-in policies, compare prices and book online.",
-    url: "https://gethotelstays.com/couple-friendly-hotels-in-delhi",
+    url: "https://gethotelstays.com/en/couple-friendly-hotels-in-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

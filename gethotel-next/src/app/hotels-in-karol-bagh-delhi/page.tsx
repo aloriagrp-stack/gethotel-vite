@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "places to stay Karol Bagh",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-in-karol-bagh-delhi",
+    canonical: "https://gethotelstays.com/en/hotels-in-karol-bagh-delhi/",
   },
   openGraph: {
     title: "Hotels in Karol Bagh, Delhi | Compare Rooms & Book Online",
     description:
       "Explore hotels in Karol Bagh, Delhi for shopping, family visits and business trips. Compare room details, location, policies and total prices.",
-    url: "https://gethotelstays.com/hotels-in-karol-bagh-delhi",
+    url: "https://gethotelstays.com/en/hotels-in-karol-bagh-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

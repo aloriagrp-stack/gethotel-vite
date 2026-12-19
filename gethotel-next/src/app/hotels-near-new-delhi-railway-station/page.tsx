@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "rooms near NDLS station",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-near-new-delhi-railway-station",
+    canonical: "https://gethotelstays.com/en/hotels-near-new-delhi-railway-station/",
   },
   openGraph: {
     title: "Hotels Near New Delhi Railway Station (NDLS) | Book Online",
     description:
       "Compare hotels near New Delhi Railway Station (NDLS) for train arrivals, departures and short stays.",
-    url: "https://gethotelstays.com/hotels-near-new-delhi-railway-station",
+    url: "https://gethotelstays.com/en/hotels-near-new-delhi-railway-station/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

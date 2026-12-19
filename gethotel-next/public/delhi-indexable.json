@@ -1,6 +1,6 @@
 {
-  "generated": "2026-11-22",
-  "totalHotels": 143,
+  "generated": "2026-12-15",
+  "totalHotels": 383,
   "pages": [
     {
       "url": "/hotels/delhi",
@@ -71,7 +71,15 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/janakpuri",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/laxmi-nagar",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/pitampura",
       "priority": "0.9"
     },
     {
@@ -83,7 +91,15 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/chandni-chowk",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/sadar-bazar",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/model-town",
       "priority": "0.9"
     },
     {
@@ -95,15 +111,31 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/kashmiri-gate",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/greater-kailash-1",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/greater-kailash-2",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/hauz-khas",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/green-park",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/vasant-kunj",
       "priority": "0.9"
     },
     {
       "url": "/hotels/delhi/vasant-vihar",
-      "priority": "0.9"
-    },
-    {
-      "url": "/hotels/delhi/chanakyapuri",
       "priority": "0.9"
     },
     {
@@ -119,6 +151,14 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/okhla-industrial-area",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/kalkaji",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/malviya-nagar",
       "priority": "0.9"
     },
@@ -128,6 +168,10 @@
     },
     {
       "url": "/hotels/delhi/sarita-vihar",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/chittaranjan-park",
       "priority": "0.9"
     },
     {
@@ -167,6 +211,10 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/dilshad-garden",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/vivek-vihar",
       "priority": "0.9"
     },
@@ -195,6 +243,10 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/rajouri-garden",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/punjabi-bagh",
       "priority": "0.9"
     },
@@ -207,11 +259,35 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/naraina",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/palam",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/mahipalpur-extension",
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/rangpuri",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/saket-district-centre",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/east-of-kailash",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/nizamuddin-east",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/nizamuddin-west",
       "priority": "0.9"
     },
     {
@@ -227,11 +303,31 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/gujranwala-town",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/ber-sarai",
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/katwaria-sarai",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/lado-sarai",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/aya-nagar",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/bijwasan",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/kapashera",
       "priority": "0.9"
     },
     {
@@ -256,6 +352,10 @@
     },
     {
       "url": "/hotels/delhi/delhi-gate",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/pragati-maidan-area",
       "priority": "0.9"
     },
     {
@@ -723,6 +823,10 @@
       "priority": "0.8"
     },
     {
+      "url": "/hotels/delhi/near-indraprastha-apollo-hospitals-jasola",
+      "priority": "0.8"
+    },
+    {
       "url": "/hotels/delhi/near-fortis-escorts-heart-institute-okhla",
       "priority": "0.8"
     },
@@ -820,6 +924,10 @@
     },
     {
       "url": "/hotels/delhi/near-du-south-campus",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/near-jnu-jawaharlal-nehru-university",
       "priority": "0.8"
     },
     {
@@ -1079,8 +1187,24 @@
       "priority": "0.9"
     },
     {
+      "url": "/hotels/delhi/near-maharana-pratap-isbt-kashmiri-gate",
+      "priority": "0.9"
+    },
+    {
       "url": "/hotels/delhi/near-swami-vivekanand-isbt-anand-vihar",
       "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/near-shaheed-sukhdev-isbt-sarai-kale-khan",
+      "priority": "0.9"
+    },
+    {
+      "url": "/hotels/delhi/near-majnu-ka-tila-bus-drop-point",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/near-dhaula-kuan-bus-stop",
+      "priority": "0.8"
     },
     {
       "url": "/hotels/delhi/near-ashram-chowk-bus-stop",
@@ -1099,11 +1223,31 @@
       "priority": "0.8"
     },
     {
+      "url": "/hotels/delhi/near-nsic-exhibition-ground-okhla",
+      "priority": "0.8"
+    },
+    {
       "url": "/hotels/delhi/near-major-dhyan-chand-national-stadium",
       "priority": "0.8"
     },
     {
+      "url": "/hotels/delhi/near-jawaharlal-nehru-stadium",
+      "priority": "0.8"
+    },
+    {
       "url": "/hotels/delhi/near-indira-gandhi-indoor-arena",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/near-arun-jaitley-cricket-stadium-feroz-shah-kotla",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/near-ambedkar-stadium",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/near-chhatrasal-stadium-model-town",
       "priority": "0.8"
     },
     {
@@ -1128,6 +1272,14 @@
     },
     {
       "url": "/hotels/delhi/near-rohini-sports-complex-sector-14",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/business",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/with-parking",
       "priority": "0.8"
     },
     {
@@ -1183,11 +1335,19 @@
       "priority": "0.8"
     },
     {
+      "url": "/hotels/delhi/couple-friendly-hotels-in-pitampura",
+      "priority": "0.8"
+    },
+    {
       "url": "/hotels/delhi/couple-friendly-hotels-in-laxmi-nagar",
       "priority": "0.8"
     },
     {
       "url": "/hotels/delhi/couple-friendly-hotels-in-preet-vihar",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/couple-friendly-hotels-in-hauz-khas",
       "priority": "0.8"
     },
     {
@@ -1200,6 +1360,10 @@
     },
     {
       "url": "/hotels/delhi/couple-friendly-hotels-in-malviya-nagar",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/couple-friendly-hotels-in-chhatarpur",
       "priority": "0.8"
     },
     {
@@ -1419,11 +1583,15 @@
       "priority": "0.8"
     },
     {
-      "url": "/hotels/delhi/5-star-luxury-hotels-in-chanakyapuri",
+      "url": "/hotels/delhi/boutique-hotels-in-south-delhi",
       "priority": "0.8"
     },
     {
-      "url": "/hotels/delhi/boutique-hotels-in-south-delhi",
+      "url": "/hotels/delhi/boutique-hotels-in-hauz-khas",
+      "priority": "0.8"
+    },
+    {
+      "url": "/hotels/delhi/luxury-farmhouses-in-chattarpur",
       "priority": "0.8"
     },
     {
@@ -1448,10 +1616,6 @@
     },
     {
       "url": "/hotels/delhi/hotels-with-free-breakfast-near-airport",
-      "priority": "0.8"
-    },
-    {
-      "url": "/hotels/delhi/hotels-with-free-breakfast-in-cp",
       "priority": "0.8"
     },
     {

@@ -17,12 +17,12 @@ export const metadata: Metadata = {
     "gethotelstays hourly"
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hourly",
+    canonical: "https://gethotelstays.com/en/hourly/",
   },
   openGraph: {
     title: "Hourly Hotels & Micro Stays in India | GetHotelStays",
     description: "Book flexible hourly hotel rooms in Delhi and across India for 3, 6, or 12 hours. Pay 12% deposit.",
-    url: "https://gethotelstays.com/hourly",
+    url: "https://gethotelstays.com/en/hourly/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

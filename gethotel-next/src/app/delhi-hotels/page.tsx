@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: PAGE_SEO.delhi.description,
   keywords: PAGE_SEO.delhi.keywords,
   alternates: {
-    canonical: "https://gethotelstays.com/delhi-hotels",
+    canonical: "https://gethotelstays.com/en/delhi-hotels/",
   },
 };
 

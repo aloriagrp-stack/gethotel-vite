@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "hotels for events in Pitampura",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-in-pitampura-delhi",
+    canonical: "https://gethotelstays.com/en/hotels-in-pitampura-delhi/",
   },
   openGraph: {
     title: "Hotels in Pitampura, Delhi | Business & Event Stays",
     description:
       "Compare hotels in Pitampura, Delhi for business visits, family stays and local events. Check property details, location, policies and total price.",
-    url: "https://gethotelstays.com/hotels-in-pitampura-delhi",
+    url: "https://gethotelstays.com/en/hotels-in-pitampura-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

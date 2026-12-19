@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const canonicalUrl = `https://gethotelstays.com/hourly/${loc.slug}/`;
+  const canonicalUrl = `https://gethotelstays.com/en/hourly/${loc.slug}/`;
 
   return {
     title: loc.metaTitle,
@@ -63,7 +63,7 @@ export default async function Page({ params }: PageProps) {
   }
 
   const hotels = getHourlyHotelsByIds(loc.hotelIds);
-  const canonicalUrl = `https://gethotelstays.com/hourly/${loc.slug}/`;
+  const canonicalUrl = `https://gethotelstays.com/en/hourly/${loc.slug}/`;
 
   // Internal cross-links to related Delhi hourly areas
   const internalLinks = (loc.relatedSlugs || [])

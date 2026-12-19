@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Cancellation & Refund Policy | GetHotelStays",
   description: "Detailed information on hotel booking cancellations, partial refunds, and 12% deposit terms.",
   alternates: {
-    canonical: "https://gethotelstays.com/cancellation-policy",
+    canonical: "https://gethotelstays.com/en/cancellation-policy/",
   },
 };
 

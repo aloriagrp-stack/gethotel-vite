@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     "direct hotel contact"
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/en/hotels-directory",
+    canonical: "https://gethotelstays.com/en/hotels-directory/",
   },
 };
 

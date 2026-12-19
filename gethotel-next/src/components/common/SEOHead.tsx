@@ -16,6 +16,27 @@ interface SEOHeadProps {
     hreflangPairs?: { lang: string; url: string }[];
 }
 
+function normalizeEnCanonical(raw?: string): string | undefined {
+    if (!raw) return undefined;
+    const clean = raw.split("?")[0].split("#")[0];
+    try {
+        const u = new URL(clean);
+        if (u.hostname === "gethotelstays.com" || u.hostname === "www.gethotelstays.com") {
+            let p = u.pathname || "/";
+            if (!/^\/(controlhub|admin|superadmin|partner-dashboard)(\/|$)/i.test(p)) {
+                if (!/^\/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/|$)/i.test(p)) {
+                    p = p === "/" ? "/en/" : `/en${p}`;
+                }
+                if (!p.endsWith("/") && !/\.[a-z0-9]+$/i.test(p)) {
+                    p = `${p}/`;
+                }
+            }
+            return `https://gethotelstays.com${p}`;
+        }
+    } catch (_) {}
+    return clean;
+}
+
 export default function SEOHead({
     title,
     description,
@@ -29,7 +50,8 @@ export default function SEOHead({
 }: SEOHeadProps) {
     const finalTitle = title || "GetHotelStays.com | Official Site | Book Best Hotel Stays & Deals";
     const finalDesc = description || "Book hotels and handpicked tours across India at unbeatable prices with best price guarantee.";
-    const finalCanonical = canonicalUrl || (typeof window !== "undefined" ? window.location.href.split("?")[0] : undefined);
+    const rawCanonical = canonicalUrl || (typeof window !== "undefined" ? window.location.href.split("?")[0] : undefined);
+    const finalCanonical = normalizeEnCanonical(rawCanonical);
     const finalImage = ogImage || "https://gethotelstays.com/images/og-share-cover.jpg";
 
     useEffect(() => {

@@ -115,13 +115,24 @@ RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# 1.5 Enforce single canonical language prefix (/en/...) — 301 Redirect non-prefixed public URLs
+# 1.4 Legacy / Alternative URL Variations (1-hop 301 directly to canonical /en/.../)
+RewriteRule ^(?:en/)?hotels-in-delhi/?$ /en/delhi-hotels/ [R=301,L]
+RewriteRule ^(?:en/)?terms-&-conditions/?$ /en/terms-of-service/ [R=301,L]
+RewriteRule ^(?:en/)?terms/?$ /en/terms-of-service/ [R=301,L]
+RewriteRule ^(?:en/)?terms-of-service-&-conditions/?$ /en/terms-of-service/ [R=301,L]
+
+# 1.5 Enforce single canonical language prefix (/en/.../) + trailing slash — 1-hop 301 Redirect
 RewriteRule ^$ /en/ [R=301,L]
 
 RewriteCond %{REQUEST_URI} !^/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(/|$) [NC]
 RewriteCond %{REQUEST_URI} !^/(controlhub|admin|superadmin|partner-dashboard|api|_next|robots\.txt|sitemap.*\.xml|favicon) [NC]
 RewriteCond %{REQUEST_URI} !\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|otf|json|xml|txt|map)$ [NC]
-RewriteRule ^(.*)$ /en/$1 [R=301,L,QSA]
+RewriteRule ^(.+?)/?$ /en/$1/ [R=301,L,QSA]
+
+# 1.6 Enforce trailing slash on /<lang>/... URLs (prevents /foo vs /foo/ duplicate split)
+RewriteCond %{REQUEST_URI} ^/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/.+[^/]$ [NC]
+RewriteCond %{REQUEST_URI} !\.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|otf|json|xml|txt|map)$ [NC]
+RewriteRule ^(.+)$ /$1/ [R=301,L,QSA]
 
 # 2. Dynamic Next.js Catch-alls (serve pre-rendered /hotel/<slug>/index.html if present, else fallback shell)
 RewriteCond %{DOCUMENT_ROOT}/hotel/$1/index.html -f
@@ -139,11 +150,7 @@ RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?h
 RewriteRule ^(?:(?:en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?hotels/delhi/([^/]+)/?$ /hotels/delhi/$1/index.html [L,QSA]
 
 
-# 2.5 Canonical Redirects for Legacy / Alternative URL Variations
-RewriteRule ^hotels-in-delhi/?$ /delhi-hotels [R=301,L]
-RewriteRule ^terms-&-conditions/?$ /terms-of-service [R=301,L]
-RewriteRule ^terms/?$ /terms-of-service [R=301,L]
-RewriteRule ^terms-of-service-&-conditions/?$ /terms-of-service [R=301,L]
+# 2.5 Legacy / Alternative URL Variations handled in section 1.4 above
 
 # 3. Multilingual /en/ Support (Serve Internally & Preserve Locale in Browser URL)
 RewriteCond %{DOCUMENT_ROOT}/$2/index.html -f

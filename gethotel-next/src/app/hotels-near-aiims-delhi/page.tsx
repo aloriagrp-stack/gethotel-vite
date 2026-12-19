@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "hotels near Safdarjung Hospital",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-near-aiims-delhi",
+    canonical: "https://gethotelstays.com/en/hotels-near-aiims-delhi/",
   },
   openGraph: {
     title: "Hotels Near AIIMS Delhi | Accommodation for Hospital Visits",
     description:
       "Compare accommodation near AIIMS Delhi for appointments and family visits. Check each hotel's location, accessibility, policies and total price.",
-    url: "https://gethotelstays.com/hotels-near-aiims-delhi",
+    url: "https://gethotelstays.com/en/hotels-near-aiims-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

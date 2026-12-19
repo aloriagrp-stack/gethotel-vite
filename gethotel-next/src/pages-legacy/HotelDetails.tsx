@@ -165,7 +165,9 @@ export default function HotelDetailPage({ hotelId, initialHotel }: HotelDetailPa
         ? window.location.pathname.match(/^\/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/|$)/i)
         : null;
     const activeLang = activeLangMatch ? activeLangMatch[1].toLowerCase() : 'en';
-    const cleanUrl = `${SITE.url}/${activeLang}${getHotelUrl(hotel.id, hotel.name)}`;
+    const hotelSlugPath = getHotelUrl(hotel.id, hotel.name);
+    const cleanUrl = `${SITE.url}/${activeLang}${hotelSlugPath.endsWith('/') ? hotelSlugPath : `${hotelSlugPath}/`}`;
+    const hasServerHotelSchema = typeof document !== 'undefined' && Array.from(document.querySelectorAll('script[type="application/ld+json"]')).some(s => (s.textContent || '').includes('"@type":"Hotel"'));
 
     const breadcrumb = buildBreadcrumbSchema([
         { name: "Home", url: "/" },
@@ -184,7 +186,7 @@ export default function HotelDetailPage({ hotelId, initialHotel }: HotelDetailPa
                 ogImage={seoData.ogImage}
                 ogUrl={cleanUrl}
                 canonicalUrl={cleanUrl}
-                schemas={[hotelSchema, breadcrumb, hotelFaqSchema]}
+                schemas={hasServerHotelSchema ? [breadcrumb, hotelFaqSchema] : [hotelSchema, breadcrumb, hotelFaqSchema]}
             />
             <HotelDetailContent initialHotel={hotel} id={String(hotel.id || id)} />
         </>

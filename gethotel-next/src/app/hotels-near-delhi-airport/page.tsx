@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "hotels near Delhi airport for layover",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-near-delhi-airport",
+    canonical: "https://gethotelstays.com/en/hotels-near-delhi-airport/",
   },
   openGraph: {
     title: "Hotels Near Delhi Airport | Compare & Book Online",
     description:
       "Find hotels near Delhi Airport for layovers, early flights and overnight stays. Compare location, facilities, and book online.",
-    url: "https://gethotelstays.com/hotels-near-delhi-airport",
+    url: "https://gethotelstays.com/en/hotels-near-delhi-airport/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

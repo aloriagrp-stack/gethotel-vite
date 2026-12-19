@@ -27,7 +27,7 @@ export async function generateMetadata({
   rawTitle = rawTitle.replace(/\s*\|\s*GetHotelStays\s*$/i, "").trim();
   const cleanTitle = `${rawTitle} | GetHotelStays`;
   const description = ctx?.metaDescription || page.metaDescription;
-  const canonical = `https://gethotelstays.com/hotels/delhi/${slug}`;
+  const canonical = `https://gethotelstays.com/en/hotels/delhi/${slug}/`;
 
   return {
     title: {
@@ -52,20 +52,6 @@ export default async function Page({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const page = getDelhiPage(slug);
-  const ctx = page ? buildDelhiContext([], slug) : null;
-  const schemas = ctx ? buildDelhiSchemas(ctx, "en") : [];
 
-  return (
-    <>
-      {schemas.map((s, idx) => (
-        <script
-          key={idx}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(s) }}
-        />
-      ))}
-      <DelhiLandingPage slugOverride={slug} />
-    </>
-  );
+  return <DelhiLandingPage slugOverride={slug} />;
 }

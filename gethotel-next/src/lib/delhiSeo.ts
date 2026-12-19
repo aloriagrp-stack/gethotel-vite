@@ -109,7 +109,7 @@ export function isHubPage(page: DelhiPageLike): page is DelhiHubPage {
 }
 
 export function delhiPagePath(lang = "en", slug?: string): string {
-    return `/hotels/delhi${slug ? `/${slug}` : ""}`;
+    return `/${lang}/hotels/delhi${slug ? `/${slug}/` : "/"}`;
 }
 
 export function delhiCanonicalUrl(lang = "en", slug?: string): string {

@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "central Delhi hotels",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-in-connaught-place-delhi",
+    canonical: "https://gethotelstays.com/en/hotels-in-connaught-place-delhi/",
   },
   openGraph: {
     title: "Hotels in Connaught Place, Delhi | Central Delhi Stays",
     description:
       "Find hotels in Connaught Place (CP), Delhi. Compare location, room facilities, check-in policies and total price for business or leisure stays.",
-    url: "https://gethotelstays.com/hotels-in-connaught-place-delhi",
+    url: "https://gethotelstays.com/en/hotels-in-connaught-place-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

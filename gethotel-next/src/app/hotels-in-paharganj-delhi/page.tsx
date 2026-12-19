@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "Paharganj rooms",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-in-paharganj-delhi",
+    canonical: "https://gethotelstays.com/en/hotels-in-paharganj-delhi/",
   },
   openGraph: {
     title: "Hotels in Paharganj, Delhi | Compare Available Stays",
     description:
       "Explore available hotels in Paharganj, Delhi. Compare location, room facilities, check-in policies and total prices before booking online.",
-    url: "https://gethotelstays.com/hotels-in-paharganj-delhi",
+    url: "https://gethotelstays.com/en/hotels-in-paharganj-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

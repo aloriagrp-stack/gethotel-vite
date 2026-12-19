@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "hotels in Dwarka Delhi",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-near-yashobhoomi-dwarka",
+    canonical: "https://gethotelstays.com/en/hotels-near-yashobhoomi-dwarka/",
   },
   openGraph: {
     title: "Hotels Near Yashobhoomi, Dwarka, Delhi | Book a Stay",
     description:
       "Find accommodation near Yashobhoomi Convention Centre in Dwarka, Delhi. Compare location, facilities, check-in rules and total prices for your event dates.",
-    url: "https://gethotelstays.com/hotels-near-yashobhoomi-dwarka",
+    url: "https://gethotelstays.com/en/hotels-near-yashobhoomi-dwarka/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Pricing & Payment Policy | GetHotelStays — 12% Deposit Model",
   description: "Transparent pricing breakdown, dynamic GST compliance, and pay-at-hotel terms on GetHotelStays.",
   alternates: {
-    canonical: "https://gethotelstays.com/pricing-policy",
+    canonical: "https://gethotelstays.com/en/pricing-policy/",
   },
 };
 

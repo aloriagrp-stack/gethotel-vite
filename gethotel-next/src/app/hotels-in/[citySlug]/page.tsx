@@ -24,7 +24,7 @@ export async function generateMetadata({
   }
 
   const seo = getCitySEO(cityData);
-  const canonical = `https://gethotelstays.com/hotels-in/${citySlug}`;
+  const canonical = `https://gethotelstays.com/en/hotels-in/${citySlug}/`;
 
   return {
     title: seo.title,

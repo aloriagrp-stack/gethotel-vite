@@ -62,15 +62,8 @@ export default function HomePage({ initialMode }: { initialMode?: "nightly" | "h
         description={PAGE_SEO.home.description}
         keywords={PAGE_SEO.home.keywords}
         ogType="website"
-        ogUrl={SITE.url}
-        canonicalUrl={SITE.url}
-        schemas={[
-            organizationSchema,
-            websiteSchema,
-            travelAgencySchema,
-            buildBreadcrumbSchema([{ name: "Home", url: "/" }]),
-            buildFAQSchema(HOME_FAQS),
-        ]}
+        ogUrl={`${SITE.url}/en/`}
+        canonicalUrl={`${SITE.url}/en/`}
       />
       <h1 className="sr-only">GetHotelStays — Book Best Hotels & Hourly Stays in India</h1>
       

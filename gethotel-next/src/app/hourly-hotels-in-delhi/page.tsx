@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "day-use hotel Delhi",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hourly-hotels-in-delhi",
+    canonical: "https://gethotelstays.com/en/hourly-hotels-in-delhi/",
   },
   openGraph: {
     title: "Hourly Hotels in Delhi | Book a Room for a Few Hours",
     description:
       "Find hotels in Delhi for short stays by the hour. Compare available properties and book online.",
-    url: "https://gethotelstays.com/hourly-hotels-in-delhi",
+    url: "https://gethotelstays.com/en/hourly-hotels-in-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

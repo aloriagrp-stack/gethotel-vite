@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Contact Us & 24/7 Support | GetHotelStays",
   description: "Get in touch with GetHotelStays customer care team for instant booking assistance, partner inquiries, or support.",
   alternates: {
-    canonical: "https://gethotelstays.com/contact-us",
+    canonical: "https://gethotelstays.com/en/contact-us/",
   },
 };
 

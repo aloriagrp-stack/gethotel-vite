@@ -20,7 +20,11 @@ export function buildCanonicalMetadata({
   ogImage?: string;
 }): Metadata {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  const canonicalUrl = `${BASE_URL}${cleanPath === '/' ? '' : cleanPath}`;
+  const withLang = /^\/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/|$)/i.test(cleanPath)
+    ? cleanPath
+    : cleanPath === '/' ? '/en/' : `/en${cleanPath}`;
+  const normalizedPath = withLang.endsWith('/') ? withLang : `${withLang}/`;
+  const canonicalUrl = `${BASE_URL}${normalizedPath}`;
 
   return {
     title,

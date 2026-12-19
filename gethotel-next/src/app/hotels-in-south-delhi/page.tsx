@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "South Delhi accommodation",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-in-south-delhi",
+    canonical: "https://gethotelstays.com/en/hotels-in-south-delhi/",
   },
   openGraph: {
     title: "Hotels in South Delhi | Compare Stays & Book Online",
     description:
       "Compare hotels in South Delhi for work, university visits, dining and leisure. Check the exact neighbourhood, amenities, policies and total price.",
-    url: "https://gethotelstays.com/hotels-in-south-delhi",
+    url: "https://gethotelstays.com/en/hotels-in-south-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

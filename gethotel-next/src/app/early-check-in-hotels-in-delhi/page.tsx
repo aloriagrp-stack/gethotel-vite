@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "morning check in hotels Delhi",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/early-check-in-hotels-in-delhi",
+    canonical: "https://gethotelstays.com/en/early-check-in-hotels-in-delhi/",
   },
   openGraph: {
     title: "Early Check-In Hotels in Delhi | Check Morning Availability",
     description:
       "Looking for an early check-in hotel in Delhi? Compare properties and confirm room availability, arrival time, extra charges and booking rules online.",
-    url: "https://gethotelstays.com/early-check-in-hotels-in-delhi",
+    url: "https://gethotelstays.com/en/early-check-in-hotels-in-delhi/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };

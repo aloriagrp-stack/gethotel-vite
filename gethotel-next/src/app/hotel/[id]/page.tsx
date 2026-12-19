@@ -97,7 +97,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     : `Book ${formattedName} in ${city} online with 12% deposit or Pay at Hotel. Verified property, couple-friendly, instant confirmation & 24/7 support on GetHotelStays.`;
 
   const canonicalSlug = hotel?.name ? slugify(hotel.name) : id;
-  const canonicalUrl = `https://gethotelstays.com/en/hotel/${canonicalSlug}`;
+  const canonicalUrl = `https://gethotelstays.com/en/hotel/${canonicalSlug}/`;
 
   return {
     title: { absolute: title },

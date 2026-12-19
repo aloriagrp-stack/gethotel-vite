@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "hotels near BLK hospital",
   ],
   alternates: {
-    canonical: "https://gethotelstays.com/hotels-near-ganga-ram-hospital",
+    canonical: "https://gethotelstays.com/en/hotels-near-ganga-ram-hospital/",
   },
   openGraph: {
     title: "Hotels Near Sir Ganga Ram Hospital, Delhi | Book a Stay",
     description:
       "Find accommodation near Sir Ganga Ram Hospital in Delhi for patient attendants and hospital visits. Check location, room details and booking policies.",
-    url: "https://gethotelstays.com/hotels-near-ganga-ram-hospital",
+    url: "https://gethotelstays.com/en/hotels-near-ganga-ram-hospital/",
     images: ["https://gethotelstays.com/og-image.jpg"],
   },
 };
