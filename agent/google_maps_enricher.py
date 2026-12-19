@@ -85,6 +85,48 @@ def clean_phone_number(raw_phone: str) -> str:
     return raw_phone.strip()
 
 
+BAD_EMAIL_DOMAINS = (
+    ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".css", ".js",
+    "sentry", "example", "wix", "wixpress", "cloudflare", "bootstrap",
+    "brevistay.com", "booking.com", "makemytrip.com", "goibibo.com",
+    "agoda.com", "oyorooms.com", "airbnb.com", "tripadvisor", "schema.org",
+    "noreply", "no-reply", "donotreply",
+)
+
+
+def _is_valid_hotel_email(raw: str) -> str:
+    clean = (raw or "").replace("mailto:", "").split("?")[0].strip()
+    if not clean or "@" not in clean or len(clean) > 100:
+        return ""
+    low = clean.lower()
+    if any(bad in low for bad in BAD_EMAIL_DOMAINS):
+        return ""
+    if not re.match(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]{2,}$", clean):
+        return ""
+    return clean
+
+
+def _scan_html_for_email(html_text: str):
+    soup = BeautifulSoup(html_text, "html.parser")
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        if href.lower().startswith("mailto:"):
+            valid = _is_valid_hotel_email(href)
+            if valid:
+                return valid, None
+    for e in re.findall(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', html_text):
+        valid = _is_valid_hotel_email(e)
+        if valid:
+            return valid, None
+    contact_href = None
+    for a in soup.find_all("a", href=True):
+        h = a["href"].strip()
+        if "contact" in h.lower() and not h.lower().startswith(("mailto:", "tel:", "javascript:")):
+            contact_href = h
+            break
+    return "", contact_href
+
+
 def extract_email_from_website(website_url: str) -> str:
     """Visits website homepage and contact page to locate official email."""
     if not website_url or not website_url.startswith("http"):
@@ -93,32 +135,26 @@ def extract_email_from_website(website_url: str) -> str:
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         }
-        res = requests.get(website_url, headers=headers, timeout=6)
+        res = requests.get(website_url, headers=headers, timeout=5)
         if res.status_code != 200:
             return ""
-        
-        soup = BeautifulSoup(res.text, "html.parser")
-        # Check mailto: links first
-        for a in soup.find_all("a", href=True):
-            href = a["href"].strip()
-            if href.startswith("mailto:"):
-                clean = href.replace("mailto:", "").split("?")[0].strip()
-                if "@" in clean and not any(x in clean.lower() for x in ["example", "domain", "wix"]):
-                    return clean
-        
-        # Fallback to regex in page text
-        emails = re.findall(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', res.text)
-        for e in emails:
-            e_lower = e.lower()
-            if not any(x in e_lower for x in [".png", ".jpg", ".webp", "sentry", "example", "wix", "cloudflare", "bootstrap"]):
-                return e
+        found, contact_href = _scan_html_for_email(res.text)
+        if found:
+            return found
+        if contact_href:
+            contact_url = urllib.parse.urljoin(website_url, contact_href)
+            c_res = requests.get(contact_url, headers=headers, timeout=5)
+            if c_res.status_code == 200:
+                found2, _ = _scan_html_for_email(c_res.text)
+                if found2:
+                    return found2
     except Exception:
         pass
     return ""
 
 
-def get_db_hotels(only_missing=True):
-    """Fetches directory hotels directly from Live Production MariaDB with retry."""
+def get_db_hotels(only_missing=True, brevistay=False):
+    """Fetches directory or Brevistay bookable hotels directly from Live Production MariaDB with retry."""
     conn = None
     for attempt in range(1, 4):
         try:
@@ -132,9 +168,14 @@ def get_db_hotels(only_missing=True):
 
     try:
         with conn.cursor(pymysql.cursors.DictCursor) as cur:
-            sql = "SELECT id, name, city, address, contactPhone, contactEmail, websiteUrl, bookingUrl, bookingPrice, pricePerNight, thumbnail, description, amenities, listingType FROM hotel WHERE listingType = 'directory'"
-            if only_missing:
-                sql += " AND (contactPhone IS NULL OR contactPhone = '')"
+            if brevistay:
+                sql = "SELECT id, name, city, address, contactPhone, contactEmail, websiteUrl, bookingUrl, bookingPrice, pricePerNight, thumbnail, description, amenities, listingType FROM hotel WHERE isActive = 1 AND listingType = 'bookable' AND bookingUrl LIKE '%brevistay.com%'"
+                if only_missing:
+                    sql += " AND (contactEmail IS NULL OR contactEmail = '')"
+            else:
+                sql = "SELECT id, name, city, address, contactPhone, contactEmail, websiteUrl, bookingUrl, bookingPrice, pricePerNight, thumbnail, description, amenities, listingType FROM hotel WHERE listingType = 'directory'"
+                if only_missing:
+                    sql += " AND (contactPhone IS NULL OR contactPhone = '')"
             sql += " ORDER BY id ASC"
             cur.execute(sql)
             return cur.fetchall()
@@ -350,35 +391,35 @@ def clean_hotel_search_query(name: str, addr: str = "", city: str = "Delhi") -> 
     return " ".join(parts).strip()
 
 
-def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: list = None, auto_empty_box: bool = False, clear_screen_on_start: bool = True):
+def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: list = None, auto_empty_box: bool = False, clear_screen_on_start: bool = True, brevistay: bool = False):
     """Main enrichment workflow using Playwright with stealth Chrome."""
     if clear_screen_on_start:
         clear_terminal()
     console.print(Panel(
-        "[bold cyan]GOOGLE MAPS & SEARCH DIRECTORY HOTEL CONTACT ENRICHER[/bold cyan]\n"
+        f"[bold cyan]GOOGLE MAPS & SEARCH {'BREVISTAY ' if brevistay else 'DIRECTORY '}HOTEL CONTACT ENRICHER[/bold cyan]\n"
         "[dim]Auto-scrapes verified reception phone numbers, emails & official websites\n"
         "Synchronizes directly with Localhost (127.0.0.1) & Live Production (103.108.220.145)[/dim]",
         border_style="cyan"
     ))
 
     if hotel_id_list:
-        all_hotels = get_db_hotels(only_missing=False)
+        all_hotels = get_db_hotels(only_missing=False, brevistay=brevistay)
         id_set = set(hotel_id_list)
         hotels = [h for h in all_hotels if h["id"] in id_set]
     elif hotel_id_filter:
-        all_hotels = get_db_hotels(only_missing=False)
+        all_hotels = get_db_hotels(only_missing=False, brevistay=brevistay)
         hotels = [h for h in all_hotels if h["id"] == hotel_id_filter]
     else:
-        hotels = get_db_hotels(only_missing=True)
+        hotels = get_db_hotels(only_missing=True, brevistay=brevistay)
 
     if not hotels:
-        console.print("[bold green]✓ All directory hotels already have front desk contact numbers assigned![/bold green]")
+        console.print("[bold green]✓ All target hotels already have contacts assigned![/bold green]")
         return
 
     if limit and limit > 0:
         hotels = hotels[:limit]
 
-    console.print(f"[bold yellow]Found {len(hotels)} directory hotel(s) to check.[/bold yellow]\n")
+    console.print(f"[bold yellow]Found {len(hotels)} {'Brevistay' if brevistay else 'directory'} hotel(s) to check.[/bold yellow]\n")
 
     try:
         from playwright.sync_api import sync_playwright
@@ -387,6 +428,9 @@ def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: 
         return
 
     enriched_count = 0
+    emails_found = 0
+    phones_found = 0
+    websites_found = 0
     unfound_hotels = []
 
     common_args = [
@@ -493,7 +537,7 @@ def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: 
                         if "/url?q=" in raw_w:
                             raw_w = raw_w.split("/url?q=")[1].split("&")[0]
                         raw_w = urllib.parse.unquote(raw_w)
-                        if not any(x in raw_w.lower() for x in ["booking.com", "makemytrip", "agoda", "tripadvisor", "google.com"]):
+                        if not any(x in raw_w.lower() for x in ["brevistay.com", "booking.com", "makemytrip", "agoda", "tripadvisor", "google.com"]):
                             website = raw_w.split("?")[0]
             except Exception:
                 try:
@@ -503,33 +547,39 @@ def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: 
                     pass
                 page = None
 
-            # Fast website fallback only if phone missing and website exists
-            if not phone and website:
-                try:
-                    w_res = requests.get(website, headers={"User-Agent": "Mozilla/5.0"}, timeout=(2.0, 3.0))
-                    if w_res.status_code == 200:
-                        w_soup = BeautifulSoup(w_res.text, "html.parser")
-                        tel_a = w_soup.find("a", href=re.compile(r'^tel:'))
-                        if tel_a and tel_a.get("href"):
-                            phone = clean_phone_number(tel_a["href"].replace("tel:", "").strip())
-                except Exception:
-                    pass
+            # Extract official email (and missing phone) from official website
+            if website and (not email or not phone):
+                if not email:
+                    email = extract_email_from_website(website)
+                if not phone:
+                    try:
+                        w_res = requests.get(website, headers={"User-Agent": "Mozilla/5.0"}, timeout=(2.0, 3.0))
+                        if w_res.status_code == 200:
+                            w_soup = BeautifulSoup(w_res.text, "html.parser")
+                            tel_a = w_soup.find("a", href=re.compile(r'^tel:'))
+                            if tel_a and tel_a.get("href"):
+                                phone = clean_phone_number(tel_a["href"].replace("tel:", "").strip())
+                    except Exception:
+                        pass
 
-            if phone:
+            if phone or email or website:
                 res = save_hotel_contact_to_dbs(h_id, h_name, h_city, phone, email, website)
                 enriched_count += 1
+                if email: emails_found += 1
+                if phone: phones_found += 1
+                if website: websites_found += 1
                 live_badge = "[green]✓ Live DB[/green]" if res.get("live") else "[yellow]Local only[/yellow]"
-                console.print(f"[bold green]FOUND![/bold green] 📞 {phone} {f'🌐 {website}' if website else ''} {f'✉️ {email}' if email else ''} ({live_badge})")
+                console.print(f"[bold green]FOUND![/bold green] 📞 {phone or '-'} {f'🌐 {website}' if website else ''} {f'✉️ {email}' if email else ''} ({live_badge})")
             else:
                 unfound_hotels.append(hotel)
-                console.print("[dim text-slate-400]No phone listed on Web/Maps.[/dim text-slate-400]")
+                console.print("[dim text-slate-400]No contact listed on Web/Maps.[/dim text-slate-400]")
 
-            time.sleep(0.5)
+            time.sleep(0.3)
 
         browser.close()
 
-    console.print(f"\n[bold green]🎉 Finished! Enriched {enriched_count} hotel(s) with front desk contacts![/bold green]")
-    if unfound_hotels:
+    console.print(f"\n[bold green]🎉 Finished! Enriched {enriched_count}/{len(hotels)} hotel(s) — Emails: {emails_found} | Phones: {phones_found} | Websites: {websites_found}[/bold green]")
+    if unfound_hotels and not brevistay:
         console.print(f"[bold yellow]⚠️ Could not automatically find contacts for {len(unfound_hotels)} hotel(s).[/bold yellow]\n")
         if auto_empty_box or Confirm.ask(f"[bold cyan]Would you like to move these {len(unfound_hotels)} unfound hotel(s) to the Empty Box?[/bold cyan]", default=True):
             move_to_empty_box(unfound_hotels)
@@ -700,13 +750,14 @@ def menu():
 
 if __name__ == "__main__":
     disable_quickedit()
-    if "--all" in sys.argv:
-        run_enricher(auto_empty_box=True, clear_screen_on_start=False)
+    is_brevistay = "--brevistay" in sys.argv
+    if "--all" in sys.argv or (is_brevistay and "--limit" not in sys.argv):
+        run_enricher(auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay)
     elif len(sys.argv) > 1 and sys.argv[1].isdigit():
-        run_enricher(limit=int(sys.argv[1]), auto_empty_box=True, clear_screen_on_start=False)
+        run_enricher(limit=int(sys.argv[1]), auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay)
     elif "--limit" in sys.argv:
         idx = sys.argv.index("--limit")
         lim = int(sys.argv[idx + 1]) if idx + 1 < len(sys.argv) else 10
-        run_enricher(limit=lim, auto_empty_box=True, clear_screen_on_start=False)
+        run_enricher(limit=lim, auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay)
     else:
         menu()

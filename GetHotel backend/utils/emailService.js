@@ -39,7 +39,7 @@ exports.sendBookingEmails = async (booking) => {
         const checkOut = booking.checkOut;
         const totalPrice = Number(booking.totalPrice) || 0;
         const amountPaid = Number(booking.amountPaid) || 0;
-        const hotelEmail = hotel.email || hotel.user?.email || 'admin@gethotelstays.com';
+        const hotelEmail = hotel.contactEmail || hotel.email || hotel.user?.email || 'admin@gethotelstays.com';
 
         const formatDate = (date) => new Date(date).toLocaleDateString('en-IN', {
             weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
@@ -370,6 +370,7 @@ exports.sendBookingEmails = async (booking) => {
         const hotelierMailOptions = {
             from: `"GetHotel Reservations" <${SMTP_USER}>`,
             to: hotelEmail,
+            ...(hotelEmail.toLowerCase() !== 'admin@gethotelstays.com' ? { bcc: 'admin@gethotelstays.com' } : {}),
             subject: `New Booking Alert: ${guestName} - ${hotel.name} (#GH-${id + 10000})`,
             html: `
                 <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.05);">
