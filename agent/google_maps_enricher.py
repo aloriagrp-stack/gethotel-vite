@@ -90,18 +90,25 @@ BAD_EMAIL_DOMAINS = (
     "sentry", "example", "wix", "wixpress", "cloudflare", "bootstrap",
     "brevistay.com", "booking.com", "makemytrip.com", "goibibo.com",
     "agoda.com", "oyorooms.com", "airbnb.com", "tripadvisor", "schema.org",
+    "fabhotels.com", "treebo.com", "treebohotels.com", "easemytrip.com",
+    "swiggy.in", "swiggy.com", "zomato.com", "axisbank.com", "hdfcbank.com",
+    "icicibank.com", "sbi.co.in", "email.com", "xyz.com", "domain.com",
     "noreply", "no-reply", "donotreply",
 )
 
+BAD_EXACT_EMAILS = {"john@email.com", "abc@xyz.com", "email@email.com", "test@test.com", "info@example.com"}
+
 
 def _is_valid_hotel_email(raw: str) -> str:
-    clean = (raw or "").replace("mailto:", "").split("?")[0].strip()
+    clean = (raw or "").replace("mailto:", "").split("?")[0].strip().strip(".")
     if not clean or "@" not in clean or len(clean) > 100:
         return ""
     low = clean.lower()
+    if low in BAD_EXACT_EMAILS:
+        return ""
     if any(bad in low for bad in BAD_EMAIL_DOMAINS):
         return ""
-    if not re.match(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]{2,}$", clean):
+    if not re.match(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]*[a-zA-Z]{2,}$", clean):
         return ""
     return clean
 
@@ -391,7 +398,7 @@ def clean_hotel_search_query(name: str, addr: str = "", city: str = "Delhi") -> 
     return " ".join(parts).strip()
 
 
-def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: list = None, auto_empty_box: bool = False, clear_screen_on_start: bool = True, brevistay: bool = False):
+def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: list = None, auto_empty_box: bool = False, clear_screen_on_start: bool = True, brevistay: bool = False, start_id: int = None):
     """Main enrichment workflow using Playwright with stealth Chrome."""
     if clear_screen_on_start:
         clear_terminal()
@@ -415,6 +422,9 @@ def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: 
     if not hotels:
         console.print("[bold green]✓ All target hotels already have contacts assigned![/bold green]")
         return
+
+    if start_id and start_id > 0:
+        hotels = [h for h in hotels if h["id"] >= start_id]
 
     if limit and limit > 0:
         hotels = hotels[:limit]
@@ -463,6 +473,8 @@ def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: 
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             locale="en-IN"
         )
+        context.set_default_timeout(8000)
+        context.set_default_navigation_timeout(9000)
         page = None
 
         for idx, hotel in enumerate(hotels, 1):
@@ -537,7 +549,7 @@ def run_enricher(limit: int = None, hotel_id_filter: int = None, hotel_id_list: 
                         if "/url?q=" in raw_w:
                             raw_w = raw_w.split("/url?q=")[1].split("&")[0]
                         raw_w = urllib.parse.unquote(raw_w)
-                        if not any(x in raw_w.lower() for x in ["brevistay.com", "booking.com", "makemytrip", "agoda", "tripadvisor", "google.com"]):
+                        if not any(x in raw_w.lower() for x in ["brevistay.com", "booking.com", "makemytrip", "goibibo", "agoda", "tripadvisor", "google.com", "oyorooms.com", "fabhotels.com", "treebo.com", "swiggy.com", "zomato.com", "axisbank.com"]):
                             website = raw_w.split("?")[0]
             except Exception:
                 try:
@@ -751,13 +763,18 @@ def menu():
 if __name__ == "__main__":
     disable_quickedit()
     is_brevistay = "--brevistay" in sys.argv
+    start_id_val = None
+    if "--start-id" in sys.argv:
+        s_idx = sys.argv.index("--start-id")
+        if s_idx + 1 < len(sys.argv) and sys.argv[s_idx + 1].isdigit():
+            start_id_val = int(sys.argv[s_idx + 1])
     if "--all" in sys.argv or (is_brevistay and "--limit" not in sys.argv):
-        run_enricher(auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay)
+        run_enricher(auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay, start_id=start_id_val)
     elif len(sys.argv) > 1 and sys.argv[1].isdigit():
-        run_enricher(limit=int(sys.argv[1]), auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay)
+        run_enricher(limit=int(sys.argv[1]), auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay, start_id=start_id_val)
     elif "--limit" in sys.argv:
         idx = sys.argv.index("--limit")
         lim = int(sys.argv[idx + 1]) if idx + 1 < len(sys.argv) else 10
-        run_enricher(limit=lim, auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay)
+        run_enricher(limit=lim, auto_empty_box=True, clear_screen_on_start=False, brevistay=is_brevistay, start_id=start_id_val)
     else:
         menu()
