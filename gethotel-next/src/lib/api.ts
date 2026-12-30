@@ -237,8 +237,11 @@ export const dailyRateApi = {
 };
 
 export const paymentApi = {
-    createOrder: (data: number | { bookingId?: number; amount?: number; isPackage?: boolean; packageId?: any; title?: string }) => {
-        const payload = typeof data === 'number' ? { bookingId: data } : data;
+    createOrder: (data: number | { bookingId?: number; amount?: number; isPackage?: boolean; packageId?: any; title?: string; currency?: string }) => {
+        const preferredCurrency = (typeof window !== 'undefined' ? localStorage.getItem('user-currency') : null) || 'INR';
+        const payload = typeof data === 'number'
+            ? { bookingId: data, currency: preferredCurrency }
+            : { currency: preferredCurrency, ...data };
         return apiFetch('/payments/create-order', { method: 'POST', body: JSON.stringify(payload) });
     },
     verifyPayment: (paymentData: any) => apiFetch('/payments/verify', { method: 'POST', body: JSON.stringify(paymentData) }),

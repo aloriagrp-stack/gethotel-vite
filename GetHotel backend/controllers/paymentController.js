@@ -19,11 +19,68 @@ try {
     console.error('Razorpay Init Error:', error.message);
 }
 
+// Supported Razorpay international currencies & zero-decimal currencies
+const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW']);
+const ALLOWED_RAZORPAY_CURRENCIES = new Set([
+    'INR', 'USD', 'EUR', 'GBP', 'AED', 'SAR', 'QAR', 'KWD', 'OMR', 'BHD',
+    'AUD', 'CAD', 'SGD', 'NZD', 'CHF', 'JPY', 'CNY', 'HKD', 'KRW', 'THB',
+    'MYR', 'IDR', 'RUB', 'ZAR', 'BRL', 'TRY', 'NPR', 'LKR', 'BDT'
+]);
+
+let cachedInrRates = null;
+let cachedInrRatesAt = 0;
+
+async function getInrExchangeRates() {
+    if (cachedInrRates && (Date.now() - cachedInrRatesAt) < 3600 * 1000) {
+        return cachedInrRates;
+    }
+    try {
+        const res = await fetch('https://open.er-api.com/v6/latest/INR');
+        const json = await res.json();
+        if (json && json.rates) {
+            cachedInrRates = json.rates;
+            cachedInrRatesAt = Date.now();
+            return cachedInrRates;
+        }
+    } catch (e) {
+        console.warn('[PAYMENT] Failed to fetch live INR rates:', e.message);
+    }
+    return cachedInrRates || {};
+}
+
+async function createRazorpayOrderWithCurrency(razorpayClient, amountInrRupees, requestedCurrency, receipt, notes) {
+    const target = String(requestedCurrency || 'INR').toUpperCase().trim();
+    if (target !== 'INR' && ALLOWED_RAZORPAY_CURRENCIES.has(target)) {
+        try {
+            const rates = await getInrExchangeRates();
+            const rate = Number(rates[target]);
+            if (rate > 0) {
+                const multiplier = ZERO_DECIMAL_CURRENCIES.has(target) ? 1 : 100;
+                const convertedAmount = Math.max(1, Math.round(amountInrRupees * rate * multiplier));
+                return await razorpayClient.orders.create({
+                    amount: convertedAmount,
+                    currency: target,
+                    receipt,
+                    ...(notes ? { notes } : {})
+                });
+            }
+        } catch (multiErr) {
+            console.warn(`[PAYMENT] Razorpay ${target} order failed (${multiErr?.error?.description || multiErr.message}), falling back to INR.`);
+        }
+    }
+    return await razorpayClient.orders.create({
+        amount: Math.round(amountInrRupees * 100),
+        currency: 'INR',
+        receipt,
+        ...(notes ? { notes } : {})
+    });
+}
+
 // @desc    Create Razorpay Order
 // @route   POST /api/payments/create-order
 // @access  Private
 exports.createOrder = async (req, res) => {
-    const { bookingId, amount, isPackage, packageId, title } = req.body;
+    const { bookingId, amount, isPackage, packageId, title, currency: requestedCurrency } = req.body;
 
     if (!razorpay) {
         return res.status(500).json({ success: false, message: 'Razorpay is not configured. Please add Key ID and Secret to .env' });
@@ -32,22 +89,16 @@ exports.createOrder = async (req, res) => {
     try {
         // Support tour package orders or direct amounts
         if (isPackage || (amount && !bookingId)) {
-            const amountInPaisa = Math.round(Number(amount) * 100);
-            if (!amountInPaisa || amountInPaisa <= 0) {
+            const amountInRupees = Number(amount);
+            if (!amountInRupees || amountInRupees <= 0) {
                 return res.status(400).json({ success: false, message: 'Invalid payment amount' });
             }
             const receipt = `pkg_${Date.now()}_${String(packageId || 'custom').slice(0, 10)}`.slice(0, 40);
-            const options = {
-                amount: amountInPaisa,
-                currency: 'INR',
-                receipt,
-                notes: {
-                    type: 'package',
-                    packageId: String(packageId || ''),
-                    title: String(title || 'Tour Package')
-                }
-            };
-            const order = await razorpay.orders.create(options);
+            const order = await createRazorpayOrderWithCurrency(razorpay, amountInRupees, requestedCurrency, receipt, {
+                type: 'package',
+                packageId: String(packageId || ''),
+                title: String(title || 'Tour Package')
+            });
             return res.status(200).json({
                 success: true,
                 order: order,
@@ -68,21 +119,18 @@ exports.createOrder = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Booking not found' });
         }
 
-        // Calculate amount based on paymentStatus (12% for partial, 100% for full online paid)
-        let amountToPay = 0;
-        if (booking.paymentStatus === 'paid') {
-            amountToPay = Math.round(booking.totalPrice * 100); // 100% in paisa
-        } else {
-            amountToPay = Math.round(booking.totalPrice * 0.12 * 100); // 12% in paisa
-        }
+        // Calculate amount in INR based on paymentStatus (12% for partial, 100% for full online paid)
+        const amountInrRupees = booking.paymentStatus === 'paid'
+            ? Number(booking.totalPrice)
+            : Number(booking.totalPrice) * 0.12;
 
-        const options = {
-            amount: amountToPay,
-            currency: 'INR',
-            receipt: `receipt_booking_${booking.id}`,
-        };
-
-        const order = await razorpay.orders.create(options);
+        const order = await createRazorpayOrderWithCurrency(
+            razorpay,
+            amountInrRupees,
+            requestedCurrency,
+            `receipt_booking_${booking.id}`,
+            { bookingId: String(booking.id), baseInr: String(Math.round(amountInrRupees)) }
+        );
 
         // Update booking with Razorpay Order ID
         await prisma.booking.update({
