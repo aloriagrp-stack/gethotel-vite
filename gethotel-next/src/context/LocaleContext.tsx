@@ -20,9 +20,31 @@ export const currencies: Currency[] = [
     { name: "US Dollar", code: "USD", symbol: "$", flag: "🇺🇸" },
     { name: "Euro", code: "EUR", symbol: "€", flag: "🇪🇺" },
     { name: "British Pound", code: "GBP", symbol: "£", flag: "🇬🇧" },
-    { name: "Japanese Yen", code: "JPY", symbol: "¥", flag: "🇯🇵" },
     { name: "UAE Dirham", code: "AED", symbol: "د.إ", flag: "🇦🇪" },
-    { name: "Russian Ruble", code: "RUB", symbol: "₽", flag: "🇷🇺" }
+    { name: "Saudi Riyal", code: "SAR", symbol: "﷼", flag: "🇸🇦" },
+    { name: "Qatari Riyal", code: "QAR", symbol: "﷼", flag: "🇶🇦" },
+    { name: "Kuwaiti Dinar", code: "KWD", symbol: "د.ك", flag: "🇰🇼" },
+    { name: "Omani Rial", code: "OMR", symbol: "﷼", flag: "🇴🇲" },
+    { name: "Bahraini Dinar", code: "BHD", symbol: ".د.ب", flag: "🇧🇭" },
+    { name: "Australian Dollar", code: "AUD", symbol: "A$", flag: "🇦🇺" },
+    { name: "Canadian Dollar", code: "CAD", symbol: "C$", flag: "🇨🇦" },
+    { name: "Singapore Dollar", code: "SGD", symbol: "S$", flag: "🇸🇬" },
+    { name: "New Zealand Dollar", code: "NZD", symbol: "NZ$", flag: "🇳🇿" },
+    { name: "Swiss Franc", code: "CHF", symbol: "CHF", flag: "🇨🇭" },
+    { name: "Japanese Yen", code: "JPY", symbol: "¥", flag: "🇯🇵" },
+    { name: "Chinese Yuan", code: "CNY", symbol: "¥", flag: "🇨🇳" },
+    { name: "Hong Kong Dollar", code: "HKD", symbol: "HK$", flag: "🇭🇰" },
+    { name: "South Korean Won", code: "KRW", symbol: "₩", flag: "🇰🇷" },
+    { name: "Thai Baht", code: "THB", symbol: "฿", flag: "🇹🇭" },
+    { name: "Malaysian Ringgit", code: "MYR", symbol: "RM", flag: "🇲🇾" },
+    { name: "Indonesian Rupiah", code: "IDR", symbol: "Rp", flag: "🇮🇩" },
+    { name: "Russian Ruble", code: "RUB", symbol: "₽", flag: "🇷🇺" },
+    { name: "South African Rand", code: "ZAR", symbol: "R", flag: "🇿🇦" },
+    { name: "Brazilian Real", code: "BRL", symbol: "R$", flag: "🇧🇷" },
+    { name: "Turkish Lira", code: "TRY", symbol: "₺", flag: "🇹🇷" },
+    { name: "Nepalese Rupee", code: "NPR", symbol: "₨", flag: "🇳🇵" },
+    { name: "Sri Lankan Rupee", code: "LKR", symbol: "Rs", flag: "🇱🇰" },
+    { name: "Bangladeshi Taka", code: "BDT", symbol: "৳", flag: "🇧🇩" }
 ];
 
 export const languages: Language[] = [
@@ -50,15 +72,37 @@ interface LocaleContextType {
 
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
 
-// Fallback rates if API fails (aligned with live market rates)
+// Fallback rates if API fails (aligned with live market rates per 1 INR)
 const fallbacks: Record<string, number> = {
     INR: 1,
-    USD: 0.0108, // ~ ₹92.5/USD
-    EUR: 0.0098, // ~ ₹101.6/EUR
-    GBP: 0.0082, // ~ ₹121.3/GBP
-    JPY: 1.72,   // ~ ₹0.58/JPY
-    AED: 0.0396, // ~ ₹25.2/AED
-    RUB: 1.15    // ~ ₹0.87/RUB
+    USD: 0.0117,
+    EUR: 0.0108,
+    GBP: 0.0092,
+    AED: 0.043,
+    SAR: 0.044,
+    QAR: 0.0426,
+    KWD: 0.0036,
+    OMR: 0.0045,
+    BHD: 0.0044,
+    AUD: 0.0185,
+    CAD: 0.0165,
+    SGD: 0.0158,
+    NZD: 0.0205,
+    CHF: 0.0104,
+    JPY: 1.82,
+    CNY: 0.085,
+    HKD: 0.091,
+    KRW: 16.8,
+    THB: 0.40,
+    MYR: 0.052,
+    IDR: 188,
+    RUB: 1.15,
+    ZAR: 0.21,
+    BRL: 0.071,
+    TRY: 0.41,
+    NPR: 1.60,
+    LKR: 3.45,
+    BDT: 1.40
 };
 
 export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

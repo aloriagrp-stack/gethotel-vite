@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useCallback, useEffect } from 'react';
+import React, { useMemo, useCallback, useEffect, useState } from 'react';
 import NextLink from 'next/link';
 import { useRouter as useNextRouter, usePathname, useSearchParams as useNextSearchParams, useParams as useNextParams } from 'next/navigation';
 
@@ -18,19 +18,21 @@ export interface LinkProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEle
 }
 
 const SUPPORTED_LANGS = new Set([
-    'en', 'hi', 'es', 'fr', 'de', 'zh', 'ja', 'ar', 'ru', 'pt',
+    'en', 'hi', 'es', 'fr', 'it', 'de', 'zh', 'ja', 'ar', 'ru', 'pt',
     'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'ur'
 ]);
 
 const SKIP_LANG_PREFIXES = ['/controlhub', '/admin', '/superadmin', '/partner-dashboard', '/api', '/_next'];
 
-function getActiveLang(currentPathname?: string): string {
-    const path = currentPathname || (typeof window !== 'undefined' ? window.location.pathname : '');
+function getActiveLang(currentPathname?: string, useClientStorage = true): string {
+    const path = useClientStorage && typeof window !== 'undefined'
+        ? (window.location.pathname || currentPathname || '')
+        : (currentPathname || '');
     const firstSeg = path.split('/').filter(Boolean)[0]?.toLowerCase();
     if (firstSeg && SUPPORTED_LANGS.has(firstSeg)) {
         return firstSeg;
     }
-    if (typeof window !== 'undefined') {
+    if (useClientStorage && typeof window !== 'undefined') {
         try {
             const saved = localStorage.getItem('user-language')?.toLowerCase();
             if (saved && SUPPORTED_LANGS.has(saved)) return saved;
@@ -39,18 +41,20 @@ function getActiveLang(currentPathname?: string): string {
     return 'en';
 }
 
-function withLangPrefix(url: string, currentPathname?: string): string {
+function withLangPrefix(url: string, currentPathname?: string, useClientStorage = true): string {
     if (!url || typeof url !== 'string') return url;
     if (/^(https?:|mailto:|tel:|#)/i.test(url)) return url;
     const normalized = url.startsWith('/') ? url : `/${url}`;
     const firstSeg = normalized.split('/').filter(Boolean)[0]?.toLowerCase();
     if (firstSeg && SUPPORTED_LANGS.has(firstSeg)) return normalized;
     if (SKIP_LANG_PREFIXES.some(p => normalized === p || normalized.startsWith(`${p}/`))) return normalized;
-    const lang = getActiveLang(currentPathname);
+    const lang = getActiveLang(currentPathname, useClientStorage);
     return normalized === '/' ? `/${lang}/` : `/${lang}${normalized}`;
 }
 
 export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(({ to, href, children, ...props }, ref) => {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => { setMounted(true); }, []);
     let currentPath = '';
     try {
         currentPath = usePathname() || '';
@@ -63,7 +67,7 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(({ to, href, 
             finalHref = `${to.pathname || ''}${to.search || ''}${to.hash || ''}` || '/';
         }
     }
-    finalHref = withLangPrefix(finalHref, currentPath);
+    finalHref = withLangPrefix(finalHref, currentPath, mounted);
     return (
         <NextLink ref={ref} href={finalHref} {...props}>
             {children}
