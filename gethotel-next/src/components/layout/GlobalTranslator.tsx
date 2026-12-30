@@ -38,9 +38,30 @@ export default function GlobalTranslator() {
             }
         };
 
-        // Persistence Logic
+        const SUPPORTED_NON_EN = new Set([
+            'hi', 'es', 'fr', 'it', 'de', 'zh', 'ja', 'ar', 'ru', 'pt',
+            'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'ur'
+        ]);
+
+        const detectBrowserLanguage = (): string => {
+            const navLang = (navigator.language || (navigator.languages && navigator.languages[0]) || 'en').toLowerCase();
+            const base = navLang.split('-')[0];
+            return SUPPORTED_NON_EN.has(base) ? base : 'en';
+        };
+
+        // Persistence Logic (with automatic visitor phone/browser language detection)
         const applySavedLanguage = () => {
-            const savedLangCode = localStorage.getItem('user-language') || 'en';
+            const pathMatch = window.location.pathname.match(/^\/([a-z]{2})(\/|$)/i);
+            const urlLang = pathMatch ? pathMatch[1].toLowerCase() : '';
+            let savedLangCode = localStorage.getItem('user-language');
+
+            if (urlLang && SUPPORTED_NON_EN.has(urlLang)) {
+                savedLangCode = urlLang;
+                localStorage.setItem('user-language', savedLangCode);
+            } else if (!savedLangCode) {
+                savedLangCode = detectBrowserLanguage();
+                localStorage.setItem('user-language', savedLangCode);
+            }
             setTranslateCookie(savedLangCode);
 
             // Also trigger standard select element if Google Translate is already rendered

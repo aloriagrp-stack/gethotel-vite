@@ -24,7 +24,7 @@ function normalizeEnCanonical(raw?: string): string | undefined {
         if (u.hostname === "gethotelstays.com" || u.hostname === "www.gethotelstays.com") {
             let p = u.pathname || "/";
             if (!/^\/(controlhub|admin|superadmin|partner-dashboard)(\/|$)/i.test(p)) {
-                if (!/^\/(en|hi|es|fr|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/|$)/i.test(p)) {
+                if (!/^\/(en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/|$)/i.test(p)) {
                     p = p === "/" ? "/en/" : `/en${p}`;
                 }
                 if (!p.endsWith("/") && !/\.[a-z0-9]+$/i.test(p)) {
