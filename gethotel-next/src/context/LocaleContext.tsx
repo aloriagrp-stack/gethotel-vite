@@ -117,15 +117,19 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     useEffect(() => {
         const pathSegments = window.location.pathname.split("/").filter(Boolean);
-        const urlLang = pathSegments[0];
+        const urlLang = pathSegments[0]?.toLowerCase();
+        const savedLang = localStorage.getItem("user-language");
+        const isManualLang = localStorage.getItem("user-language-manual");
+        const navBase = (navigator.language || (navigator.languages && navigator.languages[0]) || "en").toLowerCase().split("-")[0];
+        const isSupportedNav = languages.some(l => l.code === navBase);
+
         let initialLang = "en";
-        if (languages.some(l => l.code === urlLang)) {
+        if (urlLang && urlLang !== "en" && languages.some(l => l.code === urlLang)) {
             initialLang = urlLang;
-        } else {
-            const savedLang = localStorage.getItem("user-language");
-            if (savedLang && languages.some(l => l.code === savedLang)) {
-                initialLang = savedLang;
-            }
+        } else if (savedLang && languages.some(l => l.code === savedLang)) {
+            initialLang = savedLang;
+        } else if (!isManualLang && isSupportedNav && navBase !== "en") {
+            initialLang = navBase;
         }
         setLangCodeState(initialLang);
 
@@ -134,7 +138,8 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (foundCurr) {
             setCurrencyState(foundCurr);
             const savedRate = localStorage.getItem("currency-rate");
-            setExchangeRate(savedRate ? parseFloat(savedRate) : (fallbacks[foundCurr.code] || 1));
+            const parsedRate = savedRate ? parseFloat(savedRate) : 0;
+            setExchangeRate(parsedRate > 0 && !(foundCurr.code !== "INR" && parsedRate === 1) ? parsedRate : (fallbacks[foundCurr.code] || 1));
         }
         setIsHydrated(true);
     }, []);
@@ -169,8 +174,11 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (currency.code !== targetCurrCode) {
             const foundCurr = currencies.find(c => c.code === targetCurrCode);
             if (foundCurr) {
+                const immediateRate = fallbacks[foundCurr.code] || 1;
                 setCurrencyState(foundCurr);
+                setExchangeRate(immediateRate);
                 localStorage.setItem("user-currency", foundCurr.code);
+                localStorage.setItem("currency-rate", String(immediateRate));
                 fetchExchangeRate(foundCurr.code);
             }
         }
@@ -239,8 +247,11 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     // Helper to change currency
     const changeCurrency = async (curr: Currency) => {
+        const immediateRate = fallbacks[curr.code] || 1;
         setCurrencyState(curr);
+        setExchangeRate(immediateRate);
         localStorage.setItem("user-currency", curr.code);
+        localStorage.setItem("currency-rate", String(immediateRate));
         localStorage.setItem("user-currency-manual", "true"); // Mark as manual preference
         await fetchExchangeRate(curr.code);
         window.dispatchEvent(new Event("currencyChanged"));
@@ -344,9 +355,13 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
                 // If user doesn't have a manual currency preference, sync active currency state to detected local currency
                 if (!localStorage.getItem("user-currency-manual")) {
+                    const immediateRate = fallbacks[targetCurr.code] || 1;
                     setCurrencyState(targetCurr);
+                    setExchangeRate(immediateRate);
                     localStorage.setItem("user-currency", targetCurr.code);
-                    fetchExchangeRate(targetCurr.code);
+                    localStorage.setItem("currency-rate", String(immediateRate));
+                    await fetchExchangeRate(targetCurr.code);
+                    window.dispatchEvent(new Event("currencyChanged"));
                 }
 
                 // Do not overwrite user selections if they have already manually set language preferences
