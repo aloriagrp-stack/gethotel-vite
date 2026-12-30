@@ -65,43 +65,43 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const navigate = useNavigate();
     const location = useLocation();
 
-    // 1. Language state initialization
-    const [langCode, setLangCodeState] = useState<string>(() => {
-        // First try to check URL path prefix on reload
-        const pathSegments = typeof window !== "undefined" ? window.location.pathname.split("/").filter(Boolean) : [];
-        const urlLang = pathSegments[0];
-        if (languages.some(l => l.code === urlLang)) {
-            localStorage.setItem("user-language", urlLang);
-            return urlLang;
-        }
+    // 1. Language & Currency deterministic SSR-safe initialization (hydrated on mount)
+    const [langCode, setLangCodeState] = useState<string>("en");
+    const [currency, setCurrencyState] = useState<Currency>({ name: "Indian Rupee", code: "INR", symbol: "₹", flag: "🇮🇳" });
+    const [exchangeRate, setExchangeRate] = useState<number>(1);
+    const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
-        // Second try: localStorage
-        const savedLang = typeof window !== "undefined" ? localStorage.getItem("user-language") : null;
-        if (savedLang && languages.some(l => l.code === savedLang)) {
-            return savedLang;
-        }
-
-        return "en";
-    });
-
-    // 2. Currency state initialization
-    const [currency, setCurrencyState] = useState<Currency>(() => {
-        const savedCode = typeof window !== "undefined" ? localStorage.getItem("user-currency") : null;
-        const found = currencies.find(c => c.code === savedCode);
-        return found || { name: "Indian Rupee", code: "INR", symbol: "₹", flag: "🇮🇳" };
-    });
-
-    const [exchangeRate, setExchangeRate] = useState<number>(() => {
-        const savedRate = typeof window !== "undefined" ? localStorage.getItem("currency-rate") : null;
-        return savedRate ? parseFloat(savedRate) : (fallbacks[currency.code] || 1);
-    });
-
-    // Sync state to local storage on changes
     useEffect(() => {
+        const pathSegments = window.location.pathname.split("/").filter(Boolean);
+        const urlLang = pathSegments[0];
+        let initialLang = "en";
+        if (languages.some(l => l.code === urlLang)) {
+            initialLang = urlLang;
+        } else {
+            const savedLang = localStorage.getItem("user-language");
+            if (savedLang && languages.some(l => l.code === savedLang)) {
+                initialLang = savedLang;
+            }
+        }
+        setLangCodeState(initialLang);
+
+        const savedCode = localStorage.getItem("user-currency");
+        const foundCurr = currencies.find(c => c.code === savedCode);
+        if (foundCurr) {
+            setCurrencyState(foundCurr);
+            const savedRate = localStorage.getItem("currency-rate");
+            setExchangeRate(savedRate ? parseFloat(savedRate) : (fallbacks[foundCurr.code] || 1));
+        }
+        setIsHydrated(true);
+    }, []);
+
+    // Sync state to local storage on changes after hydration
+    useEffect(() => {
+        if (!isHydrated) return;
         localStorage.setItem("user-language", langCode);
         localStorage.setItem("user-currency", currency.code);
         localStorage.setItem("currency-rate", String(exchangeRate));
-    }, [langCode, currency, exchangeRate]);
+    }, [isHydrated, langCode, currency, exchangeRate]);
 
     // Auto-sync currency based on active langCode if they don't match
     useEffect(() => {
