@@ -201,19 +201,25 @@ export default function SmartSearchBar({ className, hideStories, initialState, o
     const [currentMonth, setCurrentMonth] = useState(today.getMonth());
     const [currentYear, setCurrentYear] = useState(today.getFullYear());
 
+    const minYear = today.getFullYear();
+    const maxYear = minYear + 20;
+    const yearOptions = Array.from({ length: 21 }, (_, idx) => minYear + idx);
+
     const goToPrevMonth = () => {
+        if (currentYear <= minYear && currentMonth <= today.getMonth()) return;
         if (currentMonth === 0) {
             setCurrentMonth(11);
-            setCurrentYear(y => y - 1);
+            setCurrentYear(y => Math.max(minYear, y - 1));
         } else {
             setCurrentMonth(m => m - 1);
         }
     };
 
     const goToNextMonth = () => {
+        if (currentYear >= maxYear && currentMonth === 11) return;
         if (currentMonth === 11) {
             setCurrentMonth(0);
-            setCurrentYear(y => y + 1);
+            setCurrentYear(y => Math.min(maxYear, y + 1));
         } else {
             setCurrentMonth(m => m + 1);
         }
@@ -663,7 +669,17 @@ export default function SmartSearchBar({ className, hideStories, initialState, o
                                 <div className="absolute top-[120%] left-1/2 -translate-x-1/2 w-[340px] bg-white rounded-2xl p-5 shadow-xl border border-slate-100 z-[500]" onClick={e => e.stopPropagation()}>
                                     <div className="flex justify-between items-center mb-4">
                                         <button type="button" onClick={goToPrevMonth} className="p-1.5 hover:bg-slate-100 rounded-full cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
-                                        <p className="font-bold text-slate-900 text-xs uppercase tracking-wide">{monthName} {currentYear}</p>
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="font-bold text-slate-900 text-xs uppercase tracking-wide">{monthName}</span>
+                                            <select
+                                                aria-label="Select Year"
+                                                value={currentYear}
+                                                onChange={(e) => setCurrentYear(Number(e.target.value))}
+                                                className="font-bold text-slate-900 text-xs uppercase tracking-wide bg-slate-100 hover:bg-slate-200 rounded-md px-1.5 py-0.5 cursor-pointer outline-none"
+                                            >
+                                                {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+                                            </select>
+                                        </div>
                                         <button type="button" onClick={goToNextMonth} className="p-1.5 hover:bg-slate-100 rounded-full cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
                                     </div>
                                     <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-2">{['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <div key={d}>{d}</div>)}</div>
@@ -975,7 +991,17 @@ export default function SmartSearchBar({ className, hideStories, initialState, o
                                         <div className="space-y-6">
                                             <div className="flex justify-between items-center mb-4">
                                                 <button type="button" onClick={goToPrevMonth} className="p-2 hover:bg-slate-50 rounded-full transition-colors"><ChevronLeft className="w-5 h-5 text-slate-400" /></button>
-                                                <p className="font-black italic text-slate-900">{monthName} {currentYear}</p>
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="font-black italic text-slate-900">{monthName}</span>
+                                                    <select
+                                                        aria-label="Select Year"
+                                                        value={currentYear}
+                                                        onChange={(e) => setCurrentYear(Number(e.target.value))}
+                                                        className="font-black italic text-slate-900 bg-slate-100 rounded-lg px-2 py-0.5 cursor-pointer outline-none"
+                                                    >
+                                                        {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+                                                    </select>
+                                                </div>
                                                 <button type="button" onClick={goToNextMonth} className="p-2 hover:bg-slate-50 rounded-full transition-colors"><ChevronRight className="w-5 h-5 text-slate-400" /></button>
                                             </div>
                                             <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-400 mb-2">{['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <div key={d}>{d}</div>)}</div>
