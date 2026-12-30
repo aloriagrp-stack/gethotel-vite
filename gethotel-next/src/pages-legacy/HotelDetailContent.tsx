@@ -1552,12 +1552,12 @@ export default function HotelDetailContent({ id, initialHotel }: { id: string, i
                                     <div>
                                         <div className="flex items-baseline gap-2">
                                             <span className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight">
-                                                ₹{hourlyPrice.toLocaleString('en-IN')}
+                                                {formatPrice(hourlyPrice)}
                                             </span>
                                             <span className="text-xs font-semibold text-slate-500">for {duration} hours (before taxes)</span>
                                         </div>
                                         <p className="text-xs text-slate-600 font-medium mt-1">
-                                            Pay only <strong className="text-slate-950 font-black">₹{hourlyDeposit.toLocaleString('en-IN')}</strong> (12% deposit) online • Pay balance ₹{(hourlyPrice - hourlyDeposit).toLocaleString('en-IN')} at check-in
+                                            Pay only <strong className="text-slate-950 font-black">{formatPrice(hourlyDeposit)}</strong> (12% deposit) online • Pay balance {formatPrice(hourlyPrice - hourlyDeposit)} at check-in
                                         </p>
                                     </div>
 
