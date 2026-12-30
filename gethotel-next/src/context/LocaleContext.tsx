@@ -30,6 +30,7 @@ export const languages: Language[] = [
     { name: "Hindi", native: "हिन्दी", flag: "🇮🇳", code: "hi" },
     { name: "Spanish", native: "Español", flag: "🇪🇸", code: "es" },
     { name: "French", native: "Français", flag: "🇫🇷", code: "fr" },
+    { name: "Italian", native: "Italiano", flag: "🇮🇹", code: "it" },
     { name: "German", native: "Deutsch", flag: "🇩🇪", code: "de" },
     { name: "Chinese", native: "中文", flag: "🇨🇳", code: "zh" },
     { name: "Japanese", native: "日本語", flag: "🇯🇵", code: "ja" },
@@ -112,7 +113,7 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         let targetCurrCode = currency.code;
         if (langCode === "es") targetCurrCode = "EUR";
         else if (langCode === "hi") targetCurrCode = "INR";
-        else if (["de", "fr"].includes(langCode)) targetCurrCode = "EUR";
+        else if (["de", "fr", "it"].includes(langCode)) targetCurrCode = "EUR";
         else if (langCode === "ja") targetCurrCode = "JPY";
         else if (langCode === "ar") targetCurrCode = "AED";
         else if (langCode === "ru") targetCurrCode = "RUB";
@@ -153,9 +154,13 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return fallbackRate;
     };
 
-    // Trigger initial currency rates sync
+    // Trigger initial currency rates sync + auto-detect visitor country/currency on first visit
     useEffect(() => {
-        fetchExchangeRate(currency.code);
+        if (typeof window !== "undefined" && !localStorage.getItem("user-currency-manual") && !localStorage.getItem("detected-local-currency")) {
+            detectAndInitLocale();
+        } else {
+            fetchExchangeRate(currency.code);
+        }
     }, []);
 
     // Helper to change language and redirect URL
