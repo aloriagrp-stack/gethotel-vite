@@ -33,7 +33,7 @@ Options -Indexes
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
     
     # Restrict permissions/features
-    Header always set Permissions-Policy "camera=(), microphone=(), payment=(self 'https://checkout.razorpay.com')"
+    Header always set Permissions-Policy "camera=(), microphone=(), payment=(self \"https://checkout.razorpay.com\")"
     
     # Remove server banner if possible
     Header unset X-Powered-By

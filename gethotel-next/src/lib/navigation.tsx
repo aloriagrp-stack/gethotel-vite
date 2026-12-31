@@ -102,6 +102,14 @@ export function useNavigate() {
             return;
         }
         const target = withLangPrefix(to, currentPath);
+        if (typeof window !== 'undefined' && /^\/(en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/|$)/i.test(target)) {
+            if (options?.replace) {
+                window.location.replace(target);
+            } else {
+                window.location.assign(target);
+            }
+            return;
+        }
         if (options?.replace) {
             router.replace(target);
         } else {
