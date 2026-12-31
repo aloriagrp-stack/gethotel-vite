@@ -145,13 +145,6 @@ export default function ExploreByDestinations({
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 sm:gap-3 shrink-0">
-                        {isHourly && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black text-blue-600 bg-slate-100 border border-white/80 shadow-[inset_1px_1px_2px_rgba(255,255,255,0.9),2px_2px_5px_rgba(0,0,0,0.07),-2px_-2px_5px_rgba(255,255,255,0.95)] whitespace-nowrap">
-                                <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0 stroke-[2.5]" />
-                                <span>3, 6 & 12 Hrs</span>
-                            </span>
-                        )}
-
                         <Link
                             to={isHourly ? "/hotels?stayType=hourly" : "/hotels"}
                             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-brand-600 transition-colors shrink-0"
