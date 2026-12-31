@@ -194,7 +194,7 @@ export default function ExploreByDestinations({
                             <Link
                                 key={dest.name || idx}
                                 to={getDestinationUrl(dest, idx)}
-                                className="group/card relative w-[260px] sm:w-[270px] md:w-[280px] shrink-0 aspect-[3/3.9] snap-start rounded-[28px] overflow-hidden isolate shadow-[0_6px_24px_rgba(0,0,0,0.08)] block bg-neutral-900 border border-black/10 [transform:translateZ(0)]"
+                                className="group/card relative w-[260px] sm:w-[270px] md:w-[280px] shrink-0 aspect-[3/3.9] snap-start rounded-[28px] overflow-hidden isolate shadow-[0_6px_24px_rgba(0,0,0,0.08)] block [transform:translateZ(0)]"
                             >
                                 {/* Full Bleed Image */}
                                 <Image
