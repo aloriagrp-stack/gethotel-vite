@@ -54,13 +54,6 @@ function HotelListingContent() {
     const [error, setError] = useState<string | null>(null);
     const [showMobileFilter, setShowMobileFilter] = useState(false);
 
-    // Require destination before accessing hotels listing
-    useEffect(() => {
-        if (!hasValidDestination) {
-            navigate("/?selectDestination=true", { replace: true });
-        }
-    }, [hasValidDestination, navigate]);
-
     // Reset page to 1 on searchParams change
     useEffect(() => {
         setPage(1);
@@ -68,12 +61,6 @@ function HotelListingContent() {
 
     // Fetch hotels from API with backend pagination and filters
     useEffect(() => {
-        if (!hasValidDestination) {
-            setLoading(false);
-            setAllHotels([]);
-            setTotalStays(0);
-            return;
-        }
 
         const fetchHotels = async () => {
             try {
@@ -265,7 +252,9 @@ function HotelListingContent() {
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
                                 <h1 className="text-xl md:text-2xl font-extrabold text-slate-950 tracking-tight">
-                                    {hasValidDestination ? (stayType === "hourly" ? `Hourly Hotels in ${cityParam}` : `Hotels in ${cityParam}`) : "Select Destination"}
+                                    {hasValidDestination
+                                        ? (stayType === "hourly" ? `Hourly Hotels in ${cityParam}` : `Hotels in ${cityParam}`)
+                                        : (stayType === "hourly" ? "Hourly Hotels in India" : "All Verified Hotels in India")}
                                 </h1>
                                 <p className="text-xs text-slate-500 font-semibold mt-0.5">
                                     <span className="text-slate-900 font-bold">{stayType === "hourly" ? visibleHotels.length : totalStays}</span> {stayType === "hourly" ? "verified hourly properties found" : "verified properties found"}
