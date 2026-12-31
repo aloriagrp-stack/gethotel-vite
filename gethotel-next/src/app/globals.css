@@ -650,17 +650,7 @@ body:has(.admin-portal-wrapper) {
     100% { transform: translateY(0) scale(1.03, 1.03); }
 }
 
-@keyframes waterRippleOut {
-    0%   { transform: scale(0.25); opacity: 0.75; }
-    100% { transform: scale(2.8); opacity: 0; }
-}
-
 .liquid-pill:hover,
 .group\/card:hover .liquid-pill {
     animation: waterDropPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-.liquid-pill:hover .liquid-ripple,
-.group\/card:hover .liquid-pill .liquid-ripple {
-    animation: waterRippleOut 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
