@@ -68,6 +68,15 @@ export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(({ to, href, 
         }
     }
     finalHref = withLangPrefix(finalHref, currentPath, mounted);
+    // Prefixed locale routes (/en/..., /fr/...) are served via .htaccess rewrites, not src/app/[lang]/,
+    // so NextLink RSC client-side routing fails on them; use native <a> navigation for reliable routing.
+    if (/^\/(en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)(\/|$)/i.test(finalHref)) {
+        return (
+            <a ref={ref} href={finalHref} {...props}>
+                {children}
+            </a>
+        );
+    }
     return (
         <NextLink ref={ref} href={finalHref} {...props}>
             {children}
