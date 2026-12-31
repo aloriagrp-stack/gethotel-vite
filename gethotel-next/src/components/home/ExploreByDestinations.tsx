@@ -194,7 +194,7 @@ export default function ExploreByDestinations({
                             <Link
                                 key={dest.name || idx}
                                 to={getDestinationUrl(dest, idx)}
-                                className="relative w-[260px] sm:w-[270px] md:w-[280px] shrink-0 aspect-[3/3.9] snap-start rounded-[28px] overflow-hidden isolate shadow-[0_6px_24px_rgba(0,0,0,0.08)] block bg-neutral-900 border border-black/10 [transform:translateZ(0)]"
+                                className="group/card relative w-[260px] sm:w-[270px] md:w-[280px] shrink-0 aspect-[3/3.9] snap-start rounded-[28px] overflow-hidden isolate shadow-[0_6px_24px_rgba(0,0,0,0.08)] block bg-neutral-900 border border-black/10 [transform:translateZ(0)]"
                             >
                                 {/* Full Bleed Image */}
                                 <Image
@@ -223,11 +223,15 @@ export default function ExploreByDestinations({
                                         <span>{name}</span>
                                     </h3>
 
-                                    {/* Ultra-Premium Apple Glassmorphism Explore Button */}
-                                    <div className="mt-3 sm:mt-3.5 w-full py-2 sm:py-2.5 px-3.5 bg-white/[0.12] backdrop-blur-2xl backdrop-saturate-200 border border-white/30 rounded-xl sm:rounded-2xl flex items-center justify-between text-white text-[11px] sm:text-xs font-bold tracking-wide shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_8px_20px_rgba(0,0,0,0.25)]">
-                                        <span className="drop-shadow-sm font-semibold tracking-normal">Explore Now</span>
-                                        <div className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full bg-white/20 border border-white/30 flex items-center justify-center shadow-sm">
-                                            <ChevronRight className="w-3 h-3 text-white stroke-[2.5]" />
+                                    {/* Pill-Shaped Full Liquid Glassmorphism Explore Button with Water-Droplet Pop */}
+                                    <div className="liquid-pill relative overflow-hidden mt-3 sm:mt-3.5 w-full py-2 sm:py-2.5 pl-4 pr-2 bg-gradient-to-b from-white/[0.24] via-white/[0.11] to-white/[0.04] backdrop-blur-2xl backdrop-saturate-200 border border-white/35 rounded-full flex items-center justify-between text-white text-[11px] sm:text-xs font-bold tracking-wide shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.65),inset_0_-2px_6px_rgba(255,255,255,0.16),0_10px_28px_rgba(0,0,0,0.32)] transition-all duration-300 group-hover/card:border-white/60 group-hover/card:from-white/[0.32] group-hover/card:via-white/[0.16] group-hover/card:to-white/[0.08] active:scale-95">
+                                        {/* Specular top liquid sheen */}
+                                        <span className="pointer-events-none absolute inset-x-3 top-0.5 h-[1px] rounded-full bg-gradient-to-r from-transparent via-white/80 to-transparent opacity-80" />
+                                        {/* Expanding water droplet ripple on hover */}
+                                        <span className="liquid-ripple pointer-events-none absolute right-2 w-7 h-7 rounded-full bg-white/40 opacity-0" />
+                                        <span className="relative z-10 drop-shadow-sm font-semibold tracking-normal">Explore Now</span>
+                                        <div className="relative z-10 w-6 h-6 sm:w-6.5 sm:h-6.5 rounded-full bg-white/25 border border-white/45 flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_8px_rgba(0,0,0,0.2)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover/card:scale-110 group-hover/card:translate-x-0.5 group-hover/card:bg-white/35">
+                                            <ChevronRight className="w-3.5 h-3.5 text-white stroke-[2.5]" />
                                         </div>
                                     </div>
                                 </div>
