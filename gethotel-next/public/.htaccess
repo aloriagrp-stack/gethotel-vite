@@ -146,6 +146,8 @@ RewriteRule ^(?:(?:en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/
 RewriteRule ^(?:(?:en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?booking/[^/]+/?$ /booking/1/index.html [L,QSA]
 RewriteRule ^(?:(?:en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?bookings/details/.*$ /bookings/details/1/index.html [L,QSA]
 RewriteRule ^(?:(?:en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?packages/?$ /packages/index.html [L,QSA]
+RewriteCond %{DOCUMENT_ROOT}/packages/$1/index.html -f
+RewriteRule ^(?:en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/packages/([^/]+)/?$ /packages/$1/index.html [L,QSA]
 RewriteRule ^(?:(?:en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?packages/.+$ /packages/1/index.html [L,QSA]
 RewriteRule ^(?:(?:en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?tour-packages/?$ /tour-packages/index.html [L,QSA]
 RewriteRule ^(?:(?:en|hi|es|fr|it|de|zh|ja|ar|ru|pt|bn|ta|te|mr|gu|kn|ml|pa|ur)/)?tour-packages/.+$ /tour-packages/1/index.html [L,QSA]

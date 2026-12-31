@@ -50,6 +50,10 @@ export default function Footer() {
             { label: "List Your Property", href: `/list-property` },
             { label: "Partner Central", href: `/partner` },
             { label: "Partner Login", href: `/login` },
+            { label: "Cheap Flights India", href: `/flights` },
+            { label: "Flights from Delhi", href: `/flights-from/delhi` },
+            { label: "Flights from Pune", href: `/flights-from/pune` },
+            { label: "India Tour Packages", href: `/packages` },
         ],
         "Support & Legal": [
             { label: "About Us", href: `/about-us` },
