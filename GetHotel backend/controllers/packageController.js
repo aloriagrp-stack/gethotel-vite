@@ -93,41 +93,116 @@ function formatPackage(row) {
     };
 }
 
-// GET all tour packages
+// GET all tour packages (paginated + server-side filtered for large Viator catalogs)
 exports.getAllPackages = async (req, res) => {
     try {
         await ensureTableExists();
-        const { search, destination, includeInactive } = req.query;
+        const { search, destination, tag, includeInactive } = req.query;
+        const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const rawLimit = parseInt(req.query.limit, 10);
+        const limitNum = Math.min(250, Math.max(1, Number.isFinite(rawLimit) ? rawLimit : 60));
+        const offset = (pageNum - 1) * limitNum;
 
-        let query = "SELECT * FROM tour_packages WHERE 1=1";
+        let whereClause = " WHERE 1=1";
         const params = [];
 
         if (!includeInactive || includeInactive === "false") {
-            query += " AND is_active = 1";
+            whereClause += " AND is_active = 1";
         }
 
-        if (destination) {
-            query += " AND (destination LIKE ? OR title LIKE ?)";
-            params.push(`%${destination}%`, `%${destination}%`);
+        if (destination && destination.toLowerCase() !== "all") {
+            const d = destination.trim().toLowerCase();
+            if (d === "himachal") {
+                whereClause += " AND (destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR title LIKE ? OR title LIKE ? OR title LIKE ?)";
+                params.push("%shimla%", "%manali%", "%dharamsala%", "%shimla%", "%manali%", "%himachal%");
+            } else if (d === "kerala") {
+                whereClause += " AND (destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR title LIKE ?)";
+                params.push("%kochi%", "%munnar%", "%thekkady%", "%kerala%", "%kerala%");
+            } else if (d === "rajasthan") {
+                whereClause += " AND (destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR title LIKE ?)";
+                params.push("%jaipur%", "%udaipur%", "%jodhpur%", "%jaisalmer%", "%bikaner%", "%ranthambore%", "%rajasthan%");
+            } else if (d === "south india") {
+                whereClause += " AND (destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ? OR destination LIKE ?)";
+                params.push("%bengaluru%", "%bangalore%", "%chennai%", "%mysore%", "%hampi%", "%kochi%", "%hyderabad%", "%madurai%");
+            } else {
+                whereClause += " AND (destination LIKE ? OR title LIKE ?)";
+                params.push(`%${destination}%`, `%${destination}%`);
+            }
         }
 
-        if (search) {
-            query += " AND (title LIKE ? OR destination LIKE ? OR overview LIKE ?)";
-            params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+        if (tag && tag.toLowerCase() !== "all") {
+            whereClause += " AND badge LIKE ?";
+            params.push(`%${tag}%`);
         }
 
-        query += " ORDER BY id DESC";
+        if (search && search.trim()) {
+            whereClause += " AND (title LIKE ? OR destination LIKE ? OR overview LIKE ? OR badge LIKE ?)";
+            params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+        }
 
-        const rows = await prisma.$queryRawUnsafe(query, ...params);
+        const countRows = await prisma.$queryRawUnsafe(
+            `SELECT COUNT(*) AS total FROM tour_packages${whereClause}`,
+            ...params
+        );
+        const total = Number(countRows?.[0]?.total || 0);
+
+        const rows = await prisma.$queryRawUnsafe(
+            `SELECT * FROM tour_packages${whereClause} ORDER BY reviews_count DESC, id DESC LIMIT ? OFFSET ?`,
+            ...params,
+            limitNum,
+            offset
+        );
         const packages = (rows || []).map(formatPackage);
 
         return res.json({
             success: true,
             data: packages,
-            count: packages.length
+            count: packages.length,
+            total,
+            page: pageNum,
+            limit: limitNum,
+            hasMore: offset + packages.length < total
         });
     } catch (err) {
         console.error("Error in getAllPackages:", err);
+        return res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+// GET all distinct India destinations with tour count & representative photo
+exports.getAllDestinations = async (req, res) => {
+    try {
+        await ensureTableExists();
+        const rows = await prisma.$queryRawUnsafe(`
+            SELECT
+                destination AS name,
+                COUNT(*) AS tourCount,
+                SUBSTRING_INDEX(
+                    GROUP_CONCAT(image ORDER BY reviews_count DESC, id DESC SEPARATOR '|||'),
+                    '|||',
+                    1
+                ) AS image
+            FROM tour_packages
+            WHERE is_active = 1
+              AND destination IS NOT NULL
+              AND TRIM(destination) <> ''
+            GROUP BY destination
+            ORDER BY tourCount DESC, destination ASC
+        `);
+
+        const destinations = (rows || []).map(r => ({
+            name: r.name,
+            tourCount: Number(r.tourCount || 0),
+            image: r.image || "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80"
+        }));
+
+        return res.json({
+            success: true,
+            data: destinations,
+            count: destinations.length
+        });
+    } catch (err) {
+        console.error("Error in getAllDestinations:", err);
         return res.status(500).json({ success: false, message: err.message });
     }
 };

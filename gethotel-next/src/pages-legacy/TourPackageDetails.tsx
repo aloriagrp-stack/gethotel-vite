@@ -130,7 +130,7 @@ export default function TourPackageDetails() {
         "jaisalmer-tours", "ranthambore-tours", "mount-abu-tours", "bikaner-tours",
         "rajasthan-tours", "goa-tours", "kashmir-tours", "manali-tours", "kerala-tours", "ladakh-tours"
     ]);
-    const isDestinationRoute = KNOWN_DEST_HUBS.has(cleanId) || cleanId.startsWith("destinations/");
+    const isDestinationRoute = KNOWN_DEST_HUBS.has(cleanId) || cleanId.endsWith("-tours") || cleanId.startsWith("destinations/");
 
     if (isDestinationRoute) {
         return <DestinationToursLanding />;

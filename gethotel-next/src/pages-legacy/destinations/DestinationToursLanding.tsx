@@ -44,13 +44,15 @@ export default function DestinationToursLanding() {
     const navigate = useNavigate();
     const { langCode } = useLocale();
 
-    // Extract destination identifier (e.g. "bikaner-tours" -> "Bikaner")
-    const rawSlug = (params.slug || params.id || "bikaner-tours").toLowerCase();
-    const cityKey = rawSlug.replace(/-tours$/, "").replace(/^destinations?\//, "").trim();
+    // Extract destination identifier (e.g. "mount-abu-tours" -> "Mount Abu")
+    const rawSlug = (params.slug || params.id || "delhi-tours").toLowerCase();
+    const cityKey = rawSlug.replace(/-tours$/, "").replace(/^destinations?\//, "").replace(/-/g, " ").trim();
 
     // Find formatted destination name
     const activeDest = DESTINATIONS_LIST.find(d => d.slug === rawSlug || d.name.toLowerCase() === cityKey);
-    const cityName = activeDest ? activeDest.name : cityKey.charAt(0).toUpperCase() + cityKey.slice(1);
+    const cityName = activeDest
+        ? activeDest.name
+        : cityKey.replace(/\b\w/g, (ch) => ch.toUpperCase());
 
     const [packages, setPackages] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -86,7 +88,7 @@ export default function DestinationToursLanding() {
         const fetchPackages = async () => {
             setLoading(true);
             try {
-                const res = await packageApi.getPackages();
+                const res = await packageApi.getPackages({ destination: cityName, limit: "60" });
                 if (res && res.success && Array.isArray(res.data)) {
                     setPackages(res.data);
                 }

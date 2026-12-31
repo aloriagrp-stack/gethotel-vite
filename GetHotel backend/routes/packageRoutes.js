@@ -5,6 +5,7 @@ const { protect, authorize } = require('../middleware/auth');
 
 // Public routes
 router.get('/hero-config', packageController.getHeroConfig);
+router.get('/destinations', packageController.getAllDestinations);
 router.get('/', packageController.getAllPackages);
 router.get('/:id', packageController.getPackageByIdOrSlug);
 

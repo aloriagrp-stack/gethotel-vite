@@ -376,6 +376,7 @@ export const messageApi = {
 };
 
 export const packageApi = {
+    getDestinations: () => apiFetch('/packages/destinations'),
     getPackages: (params?: any) => apiFetch(`/packages${params ? '?' + new URLSearchParams(params).toString() : ''}`),
     getPackage: (idOrSlug: string) => apiFetch(`/packages/${idOrSlug}`),
     createPackage: async (data: any) => {

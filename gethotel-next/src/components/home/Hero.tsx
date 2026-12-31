@@ -99,56 +99,55 @@ export default function Hero({
 
                 {/* Interactive Search Bar Component */}
                 <div className="w-full">
-                    {/* Stay Mode, Flights & Tour Packages Tabs — NO hover color change */}
-                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 md:gap-3 mb-6 w-full max-w-lg sm:max-w-none mx-auto px-2 sm:px-4" suppressHydrationWarning>
-                        <button 
-                            type="button"
-                            suppressHydrationWarning
-                            onClick={handleNightlyClick}
-                            className={cn(
-                                "w-full sm:w-auto px-3 py-2.5 md:px-5 md:py-2.5 rounded-full text-xs font-black transition-none flex items-center justify-center gap-1.5 md:gap-2 border shadow-sm cursor-pointer",
-                                activeMode === 'nightly' 
-                                    ? "bg-slate-950 text-white border-slate-950 shadow-md" 
-                                    : "bg-white/90 backdrop-blur-md text-slate-700 border-slate-200/90"
-                            )}
-                        >
-                            <Hotel suppressHydrationWarning className={cn("w-3.5 h-3.5 md:w-4 md:h-4", activeMode === 'nightly' ? "text-blue-400" : "text-slate-500")} />
-                            <span>Full Day Stay</span>
-                        </button>
+                    {/* Stay Mode, Flights & Tour Packages Tabs — Tactile Skeuomorphism */}
+                    {(() => {
+                        const baseSkeuo = "relative w-full sm:w-auto px-4 py-2.5 md:px-5 md:py-2.5 rounded-full text-xs font-black flex items-center justify-center gap-1.5 md:gap-2 cursor-pointer border transition-all duration-150 active:translate-y-[1.5px]";
+                        const inactiveSkeuo = "bg-gradient-to-b from-white via-[#f8fafc] to-[#e9eef5] text-slate-800 border-slate-300/80 border-b-slate-400/70 shadow-[inset_0_1.5px_0_#ffffff,inset_0_-2px_3px_rgba(148,163,184,0.22),0_3px_0_#cbd5e1,0_6px_12px_rgba(15,23,42,0.08)] hover:from-white hover:to-[#f1f5f9] hover:shadow-[inset_0_1.5px_0_#ffffff,inset_0_-2px_3px_rgba(148,163,184,0.18),0_4px_0_#cbd5e1,0_8px_16px_rgba(15,23,42,0.1)] active:shadow-[inset_0_2px_4px_rgba(15,23,42,0.15),0_1px_0_#cbd5e1]";
+                        const nightlyActive = "bg-gradient-to-b from-[#2b3544] via-[#1a222d] to-[#0f172a] text-white border-[#334155] border-b-black shadow-[inset_0_1.5px_0_rgba(255,255,255,0.22),inset_0_-2px_3px_rgba(0,0,0,0.6),0_3px_0_#020617,0_7px_14px_rgba(15,23,42,0.28)] active:shadow-[inset_0_2px_5px_rgba(0,0,0,0.7),0_1px_0_#020617]";
+                        const hourlyActive = "bg-gradient-to-b from-[#1087e7] via-[#0369c5] to-[#0254a0] text-white border-[#3aa5f6]/70 border-b-[#064785] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.45),inset_0_-2px_3px_rgba(6,71,133,0.45),0_3px_0_#064785,0_7px_16px_rgba(3,105,197,0.32)] active:shadow-[inset_0_2px_5px_rgba(6,71,133,0.6),0_1px_0_#064785]";
 
-                        <button 
-                            type="button"
-                            suppressHydrationWarning
-                            onClick={handleHourlyClick}
-                            className={cn(
-                                "w-full sm:w-auto px-3 py-2.5 md:px-5 md:py-2.5 rounded-full text-xs font-black transition-none flex items-center justify-center gap-1.5 md:gap-2 border shadow-sm cursor-pointer",
-                                activeMode === 'hourly' 
-                                    ? "bg-blue-600 text-white border-blue-600 shadow-md" 
-                                    : "bg-white/90 backdrop-blur-md text-slate-700 border-slate-200/90"
-                            )}
-                        >
-                            <Clock suppressHydrationWarning className={cn("w-3.5 h-3.5 md:w-4 md:h-4", activeMode === 'hourly' ? "text-blue-200 animate-pulse" : "text-slate-500")} />
-                            <span>Hourly Stay</span>
-                        </button>
+                        return (
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2.5 md:gap-3 mb-6 w-full max-w-lg sm:max-w-none mx-auto px-2 sm:px-4" suppressHydrationWarning>
+                                <button
+                                    type="button"
+                                    suppressHydrationWarning
+                                    onClick={handleNightlyClick}
+                                    className={cn(baseSkeuo, activeMode === 'nightly' ? nightlyActive : inactiveSkeuo)}
+                                >
+                                    <Hotel suppressHydrationWarning className={cn("w-3.5 h-3.5 md:w-4 md:h-4", activeMode === 'nightly' ? "text-brand-400" : "text-slate-600")} />
+                                    <span>Full Day Stay</span>
+                                </button>
 
-                        <button 
-                            type="button"
-                            onClick={() => navigate(`/${langCode}/flights`)}
-                            className="w-full sm:w-auto px-3 py-2.5 md:px-5 md:py-2.5 rounded-full text-xs font-black transition-none flex items-center justify-center gap-1.5 md:gap-2 border shadow-sm bg-white/90 backdrop-blur-md text-slate-700 border-slate-200/90 cursor-pointer"
-                        >
-                            <Plane className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-500" />
-                            <span>Flights</span>
-                        </button>
+                                <button
+                                    type="button"
+                                    suppressHydrationWarning
+                                    onClick={handleHourlyClick}
+                                    className={cn(baseSkeuo, activeMode === 'hourly' ? hourlyActive : inactiveSkeuo)}
+                                >
+                                    <Clock suppressHydrationWarning className={cn("w-3.5 h-3.5 md:w-4 md:h-4", activeMode === 'hourly' ? "text-brand-100 animate-pulse" : "text-slate-600")} />
+                                    <span>Hourly Stay</span>
+                                </button>
 
-                        <button 
-                            type="button"
-                            onClick={() => navigate(`/${langCode}/packages`)}
-                            className="w-full sm:w-auto px-3 py-2.5 md:px-5 md:py-2.5 rounded-full text-xs font-black transition-none flex items-center justify-center gap-1.5 md:gap-2 border shadow-sm bg-white/90 backdrop-blur-md text-slate-700 border-slate-200/90 cursor-pointer"
-                        >
-                            <Palmtree className="w-3.5 h-3.5 md:w-4 md:h-4 text-emerald-600" />
-                            <span>Tour Packages</span>
-                        </button>
-                    </div>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(`/${langCode}/flights`)}
+                                    className={cn(baseSkeuo, inactiveSkeuo)}
+                                >
+                                    <Plane className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-600" />
+                                    <span>Flights</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(`/${langCode}/packages`)}
+                                    className={cn(baseSkeuo, inactiveSkeuo)}
+                                >
+                                    <Palmtree className="w-3.5 h-3.5 md:w-4 md:h-4 text-emerald-600" />
+                                    <span>Tour Packages</span>
+                                </button>
+                            </div>
+                        );
+                    })()}
 
                     <div ref={searchBarRef} className="w-full">
                         <SmartSearchBar className="w-full" stories={stories} storiesLoading={storiesLoading} />

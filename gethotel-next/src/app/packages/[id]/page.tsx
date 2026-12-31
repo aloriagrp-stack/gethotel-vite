@@ -9,6 +9,32 @@ function getBuildApiUrl(): string {
 }
 
 let packagesCachePromise: Promise<Map<string, any>> | null = null;
+let destsCachePromise: Promise<Map<string, { name: string; tourCount: number; image: string }>> | null = null;
+
+function destSlugFromName(name: string): string {
+  return `${name.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-")}-tours`;
+}
+
+async function getDestinationsMap(): Promise<Map<string, { name: string; tourCount: number; image: string }>> {
+  if (destsCachePromise) return destsCachePromise;
+  destsCachePromise = (async () => {
+    const map = new Map<string, { name: string; tourCount: number; image: string }>();
+    try {
+      const res = await fetch(`${getBuildApiUrl()}/packages/destinations`, { cache: "force-cache" });
+      if (res.ok) {
+        const json = await res.json();
+        const rows = Array.isArray(json?.data) ? json.data : [];
+        for (const d of rows) {
+          if (d?.name) {
+            map.set(destSlugFromName(d.name), d);
+          }
+        }
+      }
+    } catch (_) {}
+    return map;
+  })();
+  return destsCachePromise;
+}
 
 async function getPackagesMap(): Promise<Map<string, any>> {
   if (packagesCachePromise) return packagesCachePromise;
@@ -32,18 +58,58 @@ async function getPackagesMap(): Promise<Map<string, any>> {
 }
 
 export async function generateStaticParams() {
-  const map = await getPackagesMap();
+  const [map, destMap] = await Promise.all([getPackagesMap(), getDestinationsMap()]);
+  const seen = new Set<string>(["1"]);
   const params = [{ id: "1" }];
+  for (const slug of destMap.keys()) {
+    if (!seen.has(slug)) {
+      seen.add(slug);
+      params.push({ id: slug });
+    }
+  }
   for (const slug of map.keys()) {
-    if (slug !== "1") params.push({ id: slug });
+    if (!seen.has(slug)) {
+      seen.add(slug);
+      params.push({ id: slug });
+    }
   }
   return params;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const map = await getPackagesMap();
-  const pkg = map.get(decodeURIComponent(id));
+  const decodedId = decodeURIComponent(id);
+  const [map, destMap] = await Promise.all([getPackagesMap(), getDestinationsMap()]);
+  const destInfo = destMap.get(decodedId);
+
+  if (destInfo || decodedId.endsWith("-tours")) {
+    const cityName = destInfo?.name || decodedId.replace(/-tours$/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    const countLabel = destInfo?.tourCount ? `${destInfo.tourCount}+ ` : "";
+    const title = `Best ${cityName} Tours & Day Trips 2026 (${countLabel}Verified Experiences) | GetHotelStays`;
+    const description = `Book ${countLabel}top-rated ${cityName} tours, sightseeing excursions, heritage walks & private day trips with instant confirmation and free cancellation on GetHotelStays.`;
+    const canonicalUrl = `https://gethotelstays.com/en/packages/${decodedId}/`;
+    return {
+      title: { absolute: title },
+      description,
+      keywords: [
+        `${cityName} tours`,
+        `${cityName} sightseeing packages`,
+        `best things to do in ${cityName}`,
+        `${cityName} day trips`,
+        "GetHotelStays packages",
+      ],
+      alternates: { canonical: canonicalUrl },
+      openGraph: {
+        title,
+        description,
+        url: canonicalUrl,
+        siteName: "GetHotelStays",
+        images: destInfo?.image ? [{ url: destInfo.image }] : undefined,
+      },
+    };
+  }
+
+  const pkg = map.get(decodedId);
 
   if (!pkg) {
     return {
@@ -88,11 +154,54 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const map = await getPackagesMap();
-  const pkg = map.get(decodeURIComponent(id));
+  const decodedId = decodeURIComponent(id);
+  const [map, destMap] = await Promise.all([getPackagesMap(), getDestinationsMap()]);
+  const destInfo = destMap.get(decodedId);
+  const pkg = map.get(decodedId);
 
   const schemas: object[] = [];
-  if (pkg) {
+  if (destInfo || decodedId.endsWith("-tours")) {
+    const cityName = destInfo?.name || decodedId.replace(/-tours$/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    const canonicalUrl = `https://gethotelstays.com/en/packages/${decodedId}/`;
+    schemas.push({
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": `${cityName} Tours & Sightseeing Packages`,
+      "description": `Explore ${destInfo?.tourCount || "verified"} guided tours, day trips, and local experiences in ${cityName}, India.`,
+      "url": canonicalUrl,
+    });
+    schemas.push({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://gethotelstays.com/en/" },
+        { "@type": "ListItem", "position": 2, "name": "Tour Packages", "item": "https://gethotelstays.com/en/packages/" },
+        { "@type": "ListItem", "position": 3, "name": `${cityName} Tours`, "item": canonicalUrl },
+      ],
+    });
+    schemas.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": `What are the best tours to book in ${cityName}?`,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": `GetHotelStays lists ${destInfo?.tourCount || "multiple"} verified guided tours, heritage walks, private car excursions, and sightseeing day trips in ${cityName} with instant confirmation.`,
+          },
+        },
+        {
+          "@type": "Question",
+          "name": `Do ${cityName} tour packages include free cancellation?`,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": `Yes, most ${cityName} tours and day trips on GetHotelStays offer free cancellation up to 24 hours before the scheduled start time.`,
+          },
+        },
+      ],
+    });
+  } else if (pkg) {
     schemas.push({
       "@context": "https://schema.org",
       "@type": "TouristTrip",

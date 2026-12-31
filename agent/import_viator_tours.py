@@ -1,7 +1,8 @@
 """
-Viator Production Tour Importer for GetHotelStays.com
-Imports top-rated, best-selling tours across India directly from Viator Partner API v2
-with affiliate tracking ID (pid=P00332479) and saves them into the live database.
+Viator Bulk India Tour Importer for GetHotelStays.com
+Fetches tours across ALL 134 India destinations from Viator Partner API v2
+using `agent/viator_all_destinations.json` with affiliate tracking (pid=P00332479)
+and batch-upserts them into `tour_packages`.
 """
 
 import os
@@ -10,14 +11,12 @@ import json
 import re
 import time
 import urllib.request
-import urllib.error
+import urllib.parse
 import pymysql
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 sys.path.insert(0, PROJECT_ROOT)
-
-from agent.google_maps_enricher import LIVE_DB
 
 VIATOR_API_KEY = "aac9d0de-75fd-4270-aa9e-98bfa3bfc713"
 PARTNER_ID = "P00332479"
@@ -30,22 +29,45 @@ HEADERS = {
     "User-Agent": "GetHotelStays/1.0"
 }
 
-# Key India Destination IDs verified from Viator taxonomy
-DESTINATIONS = [
-    {"name": "Delhi", "destId": "804", "count": 6, "tag": "Heritage & Capital Highlights"},
-    {"name": "Agra", "destId": "4547", "count": 5, "tag": "Wonder of the World • Taj Mahal"},
-    {"name": "Jaipur", "destId": "4627", "count": 5, "tag": "Royal Forts & Palaces"},
-    {"name": "Udaipur", "destId": "5106", "count": 4, "tag": "Romantic City of Lakes"},
-    {"name": "Varanasi", "destId": "22015", "count": 4, "tag": "Spiritual Ghats & Ganga Aarti"},
-    {"name": "Goa", "destId": "4594", "count": 4, "tag": "Beaches, Cruises & Water Sports"},
-    {"name": "Mumbai", "destId": "953", "count": 3, "tag": "Bollywood & Colonial Heritage"}
-]
+
+def get_local_db_config() -> dict:
+    env_path = os.path.join(PROJECT_ROOT, "GetHotel backend", ".env")
+    with open(env_path, "r", encoding="utf-8") as f:
+        env_text = f.read()
+    m = re.search(r'DATABASE_URL=["\']?mysql://([^:]+):([^@]*)@([^:/]+):(\d+)/([^"\'\s?]+)', env_text)
+    if not m:
+        raise RuntimeError("Could not parse DATABASE_URL from GetHotel backend/.env")
+    user, password, host, port, db = m.groups()
+    return {
+        "host": host,
+        "port": int(port),
+        "user": urllib.parse.unquote(user),
+        "password": urllib.parse.unquote(password),
+        "database": db,
+        "charset": "utf8mb4",
+    }
+
+
+def load_india_destinations() -> list:
+    dest_file = os.path.join(CURRENT_DIR, "viator_all_destinations.json")
+    with open(dest_file, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    dests = data.get("destinations", data) if isinstance(data, dict) else data
+    india = [
+        d for d in dests
+        if str(d.get("lookupId", "")).startswith("2.723.")
+    ]
+    # Cities first, then states/regions, then India root (723) for top-sellers across India
+    type_order = {"CITY": 0, "TOWN": 1, "VILLAGE": 2, "ISLAND": 3, "NATIONAL_PARK": 4, "REGION": 5, "STATE": 6}
+    india.sort(key=lambda d: (type_order.get(d.get("type", ""), 9), d.get("name", "")))
+    india.append({"destinationId": 723, "name": "India", "type": "COUNTRY"})
+    return india
 
 
 def create_slug(title: str, code: str) -> str:
-    clean = re.sub(r'[^a-zA-Z0-9\s-]', '', title).lower().strip()
+    clean = re.sub(r'[^a-zA-Z0-9\s-]', '', title or "tour").lower().strip()
     clean = re.sub(r'\s+', '-', clean)
-    clean = clean[:60].rstrip('-')
+    clean = clean[:60].rstrip('-') or "india-tour"
     return f"{clean}-{code.lower()}"
 
 
@@ -60,192 +82,185 @@ def format_duration(dur_obj: dict) -> str:
         hrs = round(mins / 60)
         return f"{hrs} Hours" if hrs > 1 else f"{mins} Mins"
     if "variableDurationFromMinutes" in dur_obj:
-        from_hrs = round(dur_obj.get("variableDurationFromMinutes", 60) / 60)
-        to_hrs = round(dur_obj.get("variableDurationToMinutes", 180) / 60)
-        return f"{from_hrs} - {to_hrs} Hours"
+        from_hrs = max(1, round(dur_obj.get("variableDurationFromMinutes", 60) / 60))
+        to_hrs = max(from_hrs, round(dur_obj.get("variableDurationToMinutes", 180) / 60))
+        if to_hrs >= 24:
+            days = max(1, round(to_hrs / 24))
+            return f"{days} Days / {days - 1} Nights" if days > 1 else "1 Day"
+        return f"{from_hrs} Hours" if from_hrs == to_hrs else f"{from_hrs} - {to_hrs} Hours"
     return "Flexible Duration"
 
 
-def fetch_products_for_destination(dest_id: str, count: int = 5) -> list:
+def search_products(dest_id: str, start: int = 1, count: int = 50) -> tuple:
     url = "https://api.viator.com/partner/products/search"
     payload = {
-        "filtering": {"destination": dest_id},
+        "filtering": {"destination": str(dest_id)},
         "currency": "INR",
-        "pagination": {"start": 1, "count": count}
+        "pagination": {"start": start, "count": count}
     }
     try:
         req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=HEADERS)
-        with urllib.request.urlopen(req, timeout=12) as res:
+        with urllib.request.urlopen(req, timeout=15) as res:
             data = json.loads(res.read().decode("utf-8"))
-            return data.get("products", [])
+            return data.get("products", []), int(data.get("totalCount", 0))
     except Exception as e:
-        print(f"  [Error] Failed to search destination {dest_id}: {e}")
-        return []
+        print(f"  [Warn] Search failed for dest {dest_id} (start={start}): {e}")
+        return [], 0
 
 
-def fetch_product_details(product_code: str) -> dict:
-    url = f"https://api.viator.com/partner/products/{product_code}"
-    try:
-        req = urllib.request.Request(url, headers=HEADERS)
-        with urllib.request.urlopen(req, timeout=12) as res:
-            return json.loads(res.read().decode("utf-8"))
-    except Exception as e:
-        print(f"  [Error] Failed to fetch details for {product_code}: {e}")
-        return {}
+def build_row(p: dict, dest_name: str, dest_id: str) -> tuple:
+    code = p.get("productCode")
+    title = (p.get("title") or f"{dest_name} Guided Experience")[:250]
+    slug = create_slug(title, code)
+    duration_str = format_duration(p.get("duration"))
+
+    pricing = p.get("pricing") or {}
+    from_price = pricing.get("summary", {}).get("fromPrice", 2499.0)
+    price_val = max(499, round(float(from_price)))
+    orig_price = round(price_val * 1.25)
+
+    reviews = p.get("reviews") or {}
+    rating = round(float(reviews.get("combinedAverageRating") or 4.8), 1)
+    rev_count = int(reviews.get("totalReviews") or 45)
+
+    flags = p.get("flags") or []
+    if "LIKELY_TO_SELL_OUT" in flags:
+        badge = "Trending"
+    elif rating >= 4.9 and rev_count >= 100:
+        badge = "Top Rated"
+    elif "private" in title.lower():
+        badge = "Private Luxury"
+    else:
+        badge = "Bestseller"
+
+    images = p.get("images") or []
+    image_urls = []
+    for img in images:
+        variants = img.get("variants") or []
+        if variants:
+            hi_res = max(variants, key=lambda v: v.get("width", 0))
+            if hi_res.get("url"):
+                image_urls.append(hi_res["url"])
+
+    cover_image = image_urls[0] if image_urls else "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1080&q=85"
+    gallery_json = json.dumps(image_urls[:8])
+
+    overview = (p.get("description") or f"Explore the best of {dest_name} with verified local guides, seamless pickup, and instant confirmation.")[:4000]
+    inclusions_json = json.dumps([
+        "Verified Local Tour Guide",
+        "Instant Confirmation",
+        f"{dest_name} Sightseeing Experience",
+        "24/7 GetHotelStays Travel Support"
+    ])
+    exclusions_json = json.dumps([
+        "Personal Expenses & Tips",
+        "Optional Add-ons Not Specified"
+    ])
+    itinerary_json = json.dumps([
+        {"day": "Day 1", "title": f"{dest_name}: {title[:120]}", "description": overview[:300]}
+    ])
+
+    prod_url = p.get("productUrl") or f"https://www.viator.com/tours/{dest_name.replace(' ', '-')}/{slug}/d{dest_id}-{code}?mcid=42383&pid={PARTNER_ID}&medium=api&api_version=2.0"
+    if "pid=" not in prod_url:
+        sep = "&" if "?" in prod_url else "?"
+        prod_url += f"{sep}pid={PARTNER_ID}"
+
+    return (
+        title, slug, dest_name, duration_str, price_val, orig_price, "20% OFF",
+        rating, rev_count, badge, "Instant Confirmation", "Guided Tour / Transfers", cover_image, gallery_json,
+        overview, inclusions_json, exclusions_json, itinerary_json, prod_url, code
+    )
 
 
-def import_all_viator_tours():
-    print("=" * 70)
-    print("🚀 GETHOTELSTAYS — VIATOR TOURS & EXPERIENCES IMPORTER")
-    print(f"Partner Affiliate ID: {PARTNER_ID}")
-    print("=" * 70)
+def import_all_india_viator_tours(use_live: bool = False, pages_per_top_dest: int = 3):
+    if use_live:
+        from agent.google_maps_enricher import LIVE_DB
+        db_cfg = LIVE_DB
+        target_label = "LIVE_DB"
+    else:
+        db_cfg = get_local_db_config()
+        target_label = f"LOCAL_DB ({db_cfg['database']})"
 
-    conn = pymysql.connect(**LIVE_DB)
-    total_saved = 0
+    india_dests = load_india_destinations()
+    print("=" * 72)
+    print(f"GETHOTELSTAYS BULK VIATOR INDIA IMPORTER -> {target_label}")
+    print(f"India destinations found: {len(india_dests)} | Partner ID: {PARTNER_ID}")
+    print("=" * 72)
+
+    insert_sql = """
+        INSERT INTO tour_packages (
+            title, slug, destination, duration, price, original_price, discount_percent,
+            rating, reviews_count, badge, included_stay, transport, image, gallery,
+            overview, inclusions, exclusions, itinerary, booking_url, viator_code, is_active
+        ) VALUES (
+            %s, %s, %s, %s, %s, %s, %s,
+            %s, %s, %s, %s, %s, %s, %s,
+            %s, %s, %s, %s, %s, %s, 1
+        )
+        ON DUPLICATE KEY UPDATE
+            title = VALUES(title),
+            destination = VALUES(destination),
+            duration = VALUES(duration),
+            price = VALUES(price),
+            original_price = VALUES(original_price),
+            rating = VALUES(rating),
+            reviews_count = VALUES(reviews_count),
+            badge = VALUES(badge),
+            image = VALUES(image),
+            gallery = VALUES(gallery),
+            overview = VALUES(overview),
+            booking_url = VALUES(booking_url),
+            viator_code = VALUES(viator_code),
+            is_active = 1;
+    """
+
+    conn = pymysql.connect(**db_cfg)
+    seen_codes = set()
+    total_upserted = 0
 
     try:
         with conn.cursor() as cur:
-            for d in DESTINATIONS:
-                d_name = d["name"]
-                dest_id = d["destId"]
-                max_cnt = d["count"]
-                print(f"\n📍 Fetching Top Tours for {d_name} (Viator Dest ID: {dest_id})...")
+            for idx, d in enumerate(india_dests, 1):
+                dest_id = str(d["destinationId"])
+                dest_name = d["name"]
+                if dest_name == "New Delhi":
+                    dest_name = "Delhi"
 
-                products = fetch_products_for_destination(dest_id, count=max_cnt)
-                print(f"   Found {len(products)} tour products.")
+                dest_rows = []
+                # Fetch up to pages_per_top_dest * 50 for major hubs / India root, 1 page (50) for smaller towns
+                max_pages = pages_per_top_dest if dest_id in ("723", "804", "4547", "4627", "5106", "4594", "953", "22015", "964", "22306") else 1
 
-                for p in products:
-                    code = p.get("productCode")
-                    if not code:
-                        continue
+                for p_idx in range(max_pages):
+                    start = p_idx * 50 + 1
+                    products, total_avail = search_products(dest_id, start=start, count=50)
+                    if not products:
+                        break
+                    for p in products:
+                        code = p.get("productCode")
+                        if not code or code in seen_codes:
+                            continue
+                        seen_codes.add(code)
+                        dest_rows.append(build_row(p, dest_name, dest_id))
+                    if start + 50 > total_avail:
+                        break
+                    time.sleep(0.15)
 
-                    title = p.get("title", "")
-                    print(f"   ➔ Processing: {title[:50]}... [{code}]")
-
-                    # Fetch rich details
-                    details = fetch_product_details(code)
-                    if not details:
-                        details = p
-
-                    slug = create_slug(title, code)
-                    duration_str = format_duration(details.get("duration") or p.get("duration"))
-
-                    # Pricing
-                    price_val = 2999.0
-                    pricing = details.get("pricing") or p.get("pricing") or {}
-                    if "summary" in pricing and "fromPrice" in pricing["summary"]:
-                        price_val = float(pricing["summary"]["fromPrice"])
-                    price_val = round(price_val)
-                    orig_price = round(price_val * 1.25)  # 20% discount markup
-
-                    # Reviews & Rating
-                    rating = 4.9
-                    rev_count = 120
-                    reviews = details.get("reviews") or {}
-                    if "combinedAverageRating" in reviews:
-                        rating = round(float(reviews["combinedAverageRating"]), 1)
-                    if "totalReviews" in reviews:
-                        rev_count = int(reviews["totalReviews"])
-
-                    # Badge
-                    badge = "Bestseller"
-                    if rating >= 4.9 and rev_count > 100:
-                        badge = "Top Rated"
-                    elif "private" in title.lower():
-                        badge = "Private Luxury"
-
-                    # Images
-                    images = details.get("images", []) or p.get("images", [])
-                    image_urls = []
-                    for img in images:
-                        variants = img.get("variants", [])
-                        if variants:
-                            # Pick largest resolution
-                            hi_res = max(variants, key=lambda v: v.get("width", 0))
-                            image_urls.append(hi_res["url"])
-
-                    cover_image = image_urls[0] if image_urls else "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1080&q=85"
-                    gallery_json = json.dumps(image_urls[:12])
-
-                    # Inclusions & Exclusions
-                    inclusions_raw = details.get("inclusions", [])
-                    inclusions_list = [
-                        inc.get("otherDescription") or inc.get("description") or inc.get("categoryDescription") or str(inc)
-                        for inc in inclusions_raw if isinstance(inc, dict)
-                    ] if inclusions_raw else ["Professional Tour Guide", "Hotel Pickup and Drop-off", "Private Air-Conditioned Vehicle", "Monument Assistance"]
-                    inclusions_json = json.dumps(inclusions_list[:12])
-
-                    exclusions_raw = details.get("exclusions", [])
-                    exclusions_list = [
-                        exc.get("otherDescription") or exc.get("description") or exc.get("categoryDescription") or str(exc)
-                        for exc in exclusions_raw if isinstance(exc, dict)
-                    ] if exclusions_raw else ["Monument Entry Tickets", "Gratuities & Tips", "Personal Expenses"]
-                    exclusions_json = json.dumps(exclusions_list[:10])
-
-                    # Overview
-                    overview = details.get("description") or f"Experience the incredible sights, rich history, and vibrant culture of {d_name} on this top-rated tour. Includes private transport, professional guide, and seamless hotel pickup."
-
-                    # Itinerary
-                    itinerary_list = []
-                    itin_obj = details.get("itinerary") or {}
-                    if "days" in itin_obj:
-                        for day in itin_obj["days"]:
-                            day_num = day.get("dayNumber", 1)
-                            day_title = day.get("title") or f"Day {day_num} Highlights"
-                            itinerary_list.append({
-                                "day": f"Day {day_num}",
-                                "title": day_title,
-                                "description": (day.get("items", [{}])[0].get("description") or "Sightseeing and guided exploration")[:300]
-                            })
-                    if not itinerary_list:
-                        itinerary_list = [
-                            {"day": "Day 1", "title": f"Explore {d_name} Highlights", "description": overview[:250]}
-                        ]
-                    itinerary_json = json.dumps(itinerary_list)
-
-                    # Affiliate Product URL with PID
-                    prod_url = details.get("productUrl") or f"https://www.viator.com/tours/{d_name}/{slug}/d{dest_id}-{code}?mcid=42383&pid={PARTNER_ID}&medium=api&api_version=2.0"
-                    if "pid=" not in prod_url:
-                        prod_url += f"&pid={PARTNER_ID}"
-
-                    # Save to MariaDB
-                    insert_sql = """
-                        INSERT INTO tour_packages (
-                            title, slug, destination, duration, price, original_price, discount_percent,
-                            rating, reviews_count, badge, included_stay, transport, image, gallery,
-                            overview, inclusions, exclusions, itinerary, booking_url, viator_code, is_active
-                        ) VALUES (
-                            %s, %s, %s, %s, %s, %s, %s,
-                            %s, %s, %s, %s, %s, %s, %s,
-                            %s, %s, %s, %s, %s, %s, 1
-                        )
-                        ON DUPLICATE KEY UPDATE
-                            title = VALUES(title),
-                            price = VALUES(price),
-                            original_price = VALUES(original_price),
-                            rating = VALUES(rating),
-                            reviews_count = VALUES(reviews_count),
-                            booking_url = VALUES(booking_url),
-                            gallery = VALUES(gallery),
-                            overview = VALUES(overview);
-                    """
-                    cur.execute(insert_sql, (
-                        title, slug, d_name, duration_str, price_val, orig_price, "20% OFF",
-                        rating, rev_count, badge, "Hotel Pickup Included", "Private AC Vehicle", cover_image, gallery_json,
-                        overview, inclusions_json, exclusions_json, itinerary_json, prod_url, code
-                    ))
+                if dest_rows:
+                    cur.executemany(insert_sql, dest_rows)
                     conn.commit()
-                    total_saved += 1
-                    print(f"      ✓ Saved to DB! (Price: ₹{price_val:,} | Rating: {rating} ★ | Code: {code})")
-                    time.sleep(0.3)
-
+                    total_upserted += len(dest_rows)
+                    print(f"[{idx}/{len(india_dests)}] {dest_name} (d{dest_id}): +{len(dest_rows)} unique tours (Total saved: {total_upserted})")
+                else:
+                    print(f"[{idx}/{len(india_dests)}] {dest_name} (d{dest_id}): 0 new tours")
+                time.sleep(0.15)
     finally:
         conn.close()
 
-    print("\n" + "=" * 70)
-    print(f"🎉 SUCCESS! Imported {total_saved} High-Converting Viator Tours into GetHotelStays!")
-    print("=" * 70)
+    print("=" * 72)
+    print(f"DONE! Total unique Viator India tours upserted: {total_upserted}")
+    print("=" * 72)
 
 
 if __name__ == "__main__":
-    import_all_viator_tours()
+    use_live = "--live" in sys.argv
+    import_all_india_viator_tours(use_live=use_live)
